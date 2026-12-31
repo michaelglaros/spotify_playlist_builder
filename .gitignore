@@ -4,3 +4,4 @@
 __pycache__/
 .playlist_state.json
 *.tmp
+list-backup-*/

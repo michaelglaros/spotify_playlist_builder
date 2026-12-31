@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
-<title>Heavy Rotation Queue</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Album checklist</title>
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-/* Layout: a single liner-notes column; phases stack, bands fold open into tracklists. */
+/* Layout: a single liner-notes column; sections stack, artists fold open into album lists. */
 :root{
   --bg:#f3f1ee; --surface:#fbfaf8; --fg:#1d1a1a; --muted:#6e6663; --line:#dcd6d2;
   --accent:#8e1c1c; --accent-soft:#f1dede; --done:#3f6b4a; --done-soft:#dfeae1;
@@ -73,238 +73,225 @@ li.done .at label{color:var(--muted);text-decoration:line-through;text-decoratio
 .hide-done details.band.complete{display:none}
 footer{font-size:12px;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.bar>i{transition:none}}
+.band.pending{border:1px dashed var(--line);border-radius:6px;padding:11px 14px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.band.pending .count{white-space:normal;text-align:right}
+.notice{padding:12px 14px;border-left:3px solid var(--accent);background:var(--surface);border-radius:0 6px 6px 0}
+.notice code{font-family:var(--mono);font-size:13px}
+[hidden]{display:none!important}
 </style>
-
+</head><body>
+<!-- This page holds no artists or albums of its own. Each time it opens it reads artists.txt,
+     albums.txt and progress.json from the folder it sits in. Edit those files, not this one. -->
 <div class="wrap">
   <header>
-    <h1>Heavy Rotation Queue</h1>
-    <p class="sub">Every band, every album, in listening order. Tick albums off as you finish them.</p>
-    <div class="stats"><span><b id="st-albums">0</b> / <span id="st-total">0</span> albums</span><span><b id="st-bands">0</b> bands finished</span></div>
+    <h1 id="title">Album checklist</h1>
+    <p class="sub">Every artist, every album, in listening order. Tick albums off as you finish them.</p>
+    <div class="stats"><span><b id="st-albums">0</b> / <span id="st-total">0</span> albums</span><span><b id="st-artists">0</b> artists finished</span></div>
     <div class="bar" aria-hidden="true"><i id="bar"></i></div>
     <div class="next" id="next"><span class="lab">Up next</span><span class="what" id="next-what">Loading</span><span class="who" id="next-who"></span></div>
-    <div class="cal">On the calendar: <b>Trivium, <i>Crown in the Grave</i></b> out November 20, 2026</div>
+    <div class="cal" id="cal" hidden></div>
     <div class="tools">
-      <label><input type="checkbox" id="hide-done"> Hide finished bands</label>
-      <button type="button" id="exp" class="mini">Export progress</button><label class="mini">Import progress<input type="file" id="imp" accept="application/json" hidden></label><span class="sync" id="sync">Connecting</span>
+      <label><input type="checkbox" id="hide-done"> Hide finished artists</label>
+      <button type="button" id="exp" class="mini">Export progress</button><label class="mini">Import progress<input type="file" id="imp" accept="application/json" hidden></label><span class="sync" id="sync"></span>
     </div>
   </header>
   <main id="main"></main>
-  <footer>Every band audited against Wikipedia, Metal Archives and band pages in November 2026, and checked for new releases on December 7, 2026. EPs of new material are included as optional; live releases, demos, compilations, covers EPs and singles are left out. Live albums and holiday records are noted where they appear.</footer>
+  <footer id="footer" hidden></footer>
 </div>
 
 <script>
-const EMBEDDED_DONE={"acrania:an-uncertain-collision-2012":true,"acrania:fearless-2015":true,"acrania:unbreakable-fury-2010":true,"after-the-burial:dig-deep-2016":true,"after-the-burial:embrace-the-infinity-ep-2023":true,"after-the-burial:evergreen-2019":true,"after-the-burial:forging-a-future-self-2006":true,"after-the-burial:in-dreams-2010":true,"after-the-burial:rareform-2008":true,"after-the-burial:wolves-within-2013":true,"all-that-remains:a-war-you-cannot-win-2012":true,"all-that-remains:antifragile-2025":true,"all-that-remains:behind-silence-and-solitude-2002":true,"all-that-remains:for-we-are-many-2010":true,"all-that-remains:madness-2017":true,"all-that-remains:overcome-2008":true,"all-that-remains:the-fall-of-ideals-2006":true,"all-that-remains:the-order-of-things-2015":true,"all-that-remains:this-darkened-heart-2004":true,"all-that-remains:victim-of-the-new-disease-2018":true,"amon-amarth:berserker-2019":true,"amon-amarth:deceiver-of-the-gods-2013":true,"amon-amarth:fate-of-norns-2004":true,"amon-amarth:jomsviking-2016":true,"amon-amarth:once-sent-from-the-golden-hall-1998":true,"amon-amarth:surtur-rising-2011":true,"amon-amarth:the-allfather-awakens-2026":true,"amon-amarth:the-avenger-1999":true,"amon-amarth:the-crusher-2001":true,"amon-amarth:the-great-heathen-army-2022":true,"amon-amarth:twilight-of-the-thunder-god-2008":true,"amon-amarth:versus-the-world-2002":true,"amon-amarth:with-oden-on-our-side-2006":true,"arch-enemy:anthems-of-rebellion-2003":true,"arch-enemy:black-earth-1996":true,"arch-enemy:blood-dynasty-2025":true,"arch-enemy:burning-bridges-1999":true,"arch-enemy:deceivers-2022":true,"arch-enemy:doomsday-machine-2005":true,"arch-enemy:khaos-legions-2011":true,"arch-enemy:rise-of-the-tyrant-2007":true,"arch-enemy:stigmata-1998":true,"arch-enemy:the-root-of-all-evil-2009":true,"arch-enemy:wages-of-sin-2001":true,"arch-enemy:war-eternal-2014":true,"arch-enemy:will-to-power-2017":true,"architects:all-our-gods-have-abandoned-us-2016":true,"architects:daybreaker-2012":true,"architects:for-those-that-wish-to-exist-2021":true,"architects:hollow-crown-2009":true,"architects:holy-hell-2018":true,"architects:lost-forever-lost-together-2014":true,"architects:nightmares-2006":true,"architects:ruin-2007":true,"architects:the-classic-symptoms-of-a-broken-spirit-2022":true,"architects:the-here-and-now-2011":true,"architects:the-sky-the-earth-all-between-2025":true,"as-blood-runs-black:allegiance-2006":true,"as-blood-runs-black:ground-zero-2014":true,"as-blood-runs-black:instinct-2011":true,"as-i-lay-dying:an-ocean-between-us-2007":true,"as-i-lay-dying:awakened-2012":true,"as-i-lay-dying:frail-words-collapse-2003":true,"as-i-lay-dying:shadows-are-security-2005":true,"as-i-lay-dying:shaped-by-fire-2019":true,"as-i-lay-dying:the-powerless-rise-2010":true,"as-i-lay-dying:through-storms-ahead-2024":true,"at-the-gates:at-war-with-reality-2014":true,"at-the-gates:slaughter-of-the-soul-1995":true,"at-the-gates:terminal-spirit-disease-1994":true,"attila:about-that-life-2013":true,"attila:chaos-2016":true,"attila:closure-2021":true,"attila:concrete-throne-2026":true,"attila:guilty-pleasure-2014":true,"attila:outlawed-2011":true,"attila:rage-2010":true,"attila:soundtrack-to-a-party-2008":true,"attila:villain-2019":true,"august-burns-red:constellations-2009":true,"august-burns-red:death-below-2023":true,"august-burns-red:found-in-far-away-places-2015":true,"august-burns-red:guardians-2020":true,"august-burns-red:leveler-2011":true,"august-burns-red:messengers-2007":true,"august-burns-red:phantom-anthem-2017":true,"august-burns-red:rescue-restore-2013":true,"august-burns-red:season-of-surrender-2026":true,"august-burns-red:thrill-seeker-2005":true,"aversions-crown:a-voice-from-the-outer-dark-ep-2025":true,"aversions-crown:hell-will-come-for-us-all-2020":true,"aversions-crown:servitude-2011":true,"aversions-crown:tyrant-2014":true,"aversions-crown:xenocide-2017":true,"bathory:blood-fire-death-1988":true,"bathory:hammerheart-1990":true,"bathory:under-the-sign-of-the-black-mark-1987":true,"behemoth:demigod-2004":true,"behemoth:evangelion-2009":true,"behemoth:grom-1996":true,"behemoth:i-loved-you-at-your-darkest-2018":true,"behemoth:i-scvlptor-2026":true,"behemoth:opvs-contra-natvram-2022":true,"behemoth:pandemonic-incantations-1998":true,"behemoth:satanica-1999":true,"behemoth:sventevith-storming-near-the-baltic-1995":true,"behemoth:the-apostasy-2007":true,"behemoth:the-satanist-2014":true,"behemoth:the-shit-ov-god-2025":true,"behemoth:thelema-6-2000":true,"behemoth:zos-kia-cultus-here-and-beyond-2002":true,"belphegor:blood-magick-necromance-2011":true,"belphegor:blutsabbath-1997":true,"belphegor:bondage-goat-zombie-2008":true,"belphegor:conjuring-the-dead-2014":true,"belphegor:goatreich-fleshcult-2005":true,"belphegor:lucifer-incestus-2003":true,"belphegor:necrodaemon-terrorsathan-2000":true,"belphegor:pestapokalypse-vi-2006":true,"belphegor:the-devils-2022":true,"belphegor:the-last-supper-1995":true,"belphegor:totenritual-2017":true,"belphegor:walpurgis-rites-hexenwahn-2009":true,"black-tongue:nadir-2018":true,"black-tongue:the-unconquerable-dark-2015":true,"bolt-thrower:for-victory-1994":true,"bolt-thrower:honour-valour-pride-2001":true,"bolt-thrower:in-battle-there-is-no-law-1988":true,"bolt-thrower:mercenary-1998":true,"bolt-thrower:realm-of-chaos-slaves-to-darkness-1989":true,"bolt-thrower:the-ivth-crusade-1992":true,"bolt-thrower:those-once-loyal-2005":true,"bolt-thrower:war-master-1991":true,"born-of-osiris:a-higher-place-2009":true,"born-of-osiris:angel-or-alien-2021":true,"born-of-osiris:soul-sphere-2015":true,"born-of-osiris:the-discovery-2011":true,"born-of-osiris:the-new-reign-ep-2007":true,"born-of-osiris:the-simulation-2019":true,"born-of-osiris:through-shadows-2025":true,"born-of-osiris:tomorrow-we-die-alive-2013":true,"bring-me-the-horizon:count-your-blessings-2006":true,"bring-me-the-horizon:post-human-survival-horror-2020":true,"bring-me-the-horizon:sempiternal-2013":true,"bring-me-the-horizon:suicide-season-2008":true,"bring-me-the-horizon:there-is-a-hell-believe-me-i-ve-seen-it-2010":true,"bullet-for-my-valentine:bullet-for-my-valentine-2021":true,"bullet-for-my-valentine:fever-2010":true,"bullet-for-my-valentine:scream-aim-fire-2008":true,"bullet-for-my-valentine:the-poison-2005":true,"bullet-for-my-valentine:venom-2015":true,"cannibal-corpse:a-skeletal-domain-2014":true,"cannibal-corpse:bloodthirst-1999":true,"cannibal-corpse:butchered-at-birth-1991":true,"cannibal-corpse:chaos-horrific-2023":true,"cannibal-corpse:eaten-back-to-life-1990":true,"cannibal-corpse:evisceration-plague-2009":true,"cannibal-corpse:gallery-of-suicide-1998":true,"cannibal-corpse:gore-obsessed-2002":true,"cannibal-corpse:kill-2006":true,"cannibal-corpse:red-before-black-2017":true,"cannibal-corpse:the-bleeding-1994":true,"cannibal-corpse:the-wretched-spawn-2004":true,"cannibal-corpse:tomb-of-the-mutilated-1992":true,"cannibal-corpse:torture-2012":true,"cannibal-corpse:vile-1996":true,"cannibal-corpse:violence-unimagined-2021":true,"carcass:heartwork-1993":true,"carcass:necroticism-descanting-the-insalubrious-1991":true,"carcass:surgical-steel-2013":true,"carcass:symphonies-of-sickness-1989":true,"carnation:chapel-of-abhorrence-2018":true,"carnation:cursed-mortality-2023":true,"carnation:symphony-in-flesh-2026":true,"carnation:where-death-lies-2020":true,"children-of-bodom:are-you-dead-yet-2005":true,"children-of-bodom:follow-the-reaper-2000":true,"children-of-bodom:hate-crew-deathroll-2003":true,"children-of-bodom:hatebreeder-1999":true,"children-of-bodom:something-wild-1997":true,"converge:axe-to-fall-2009":true,"converge:jane-doe-2001":true,"converge:you-fail-me-2004":true,"dark-tranquillity:character-2005":true,"dark-tranquillity:damage-done-2002":true,"dark-tranquillity:projector-1999":true,"dark-tranquillity:the-gallery-1995":true,"darkthrone:a-blaze-in-the-northern-sky-1992":true,"darkthrone:transilvanian-hunger-1994":true,"darkthrone:under-a-funeral-moon-1993":true,"death:human-1991":true,"death:individual-thought-patterns-1993":true,"death:leprosy-1988":true,"death:scream-bloody-gore-1987":true,"death:spiritual-healing-1990":true,"death:symbolic-1995":true,"death:the-sound-of-perseverance-1998":true,"dimmu-borgir:abrahadabra-2010":true,"dimmu-borgir:death-cult-armageddon-2003":true,"dimmu-borgir:enthrone-darkness-triumphant-1997":true,"dimmu-borgir:eonian-2018":true,"dimmu-borgir:for-all-tid-1995":true,"dimmu-borgir:grand-serpent-rising-2026":true,"dimmu-borgir:in-sorte-diaboli-2007":true,"dimmu-borgir:puritanical-euphoric-misanthropia-2001":true,"dimmu-borgir:spiritual-black-dimensions-1999":true,"dimmu-borgir:stormbla-st-1996":true,"dimmu-borgir:stormbla-st-mmv-2005":true,"dissection:reinkaos-2006":true,"dissection:storm-of-the-light-s-bane-1995":true,"dissection:the-somberlain-1993":true,"distant:aeons-of-oblivion-2021":true,"distant:dawn-of-corruption-ep-2020":true,"distant:slither-ep-2015":true,"distant:tsukuyomi-ep-2017":true,"distant:tyrannotophia-2019":true,"dying-fetus:descend-into-depravity-2009":true,"dying-fetus:destroy-the-opposition-2000":true,"dying-fetus:grotesque-impalement-ep-2000":true,"dying-fetus:killing-on-adrenaline-1998":true,"dying-fetus:make-them-beg-for-death-2023":true,"dying-fetus:purification-through-violence-1996":true,"dying-fetus:reign-supreme-2012":true,"dying-fetus:stop-at-nothing-2003":true,"dying-fetus:war-of-attrition-2007":true,"dying-fetus:wrong-one-to-fuck-with-2017":true,"emperor:anthems-to-the-welkin-at-dusk-1997":true,"emperor:in-the-nightside-eclipse-1994":true,"emperor:ix-equilibrium-1999":true,"emperor:prometheus-the-discipline-of-fire-demise-2001":true,"enterprise-earth:death-an-anthology-2024":true,"enterprise-earth:descent-into-madness-ep-2025":true,"enterprise-earth:embodiment-2017":true,"enterprise-earth:luciferous-2019":true,"enterprise-earth:patient-0-2015":true,"enterprise-earth:the-chosen-2022":true,"entombed:clandestine-1991":true,"entombed:left-hand-path-1990":true,"entombed:wolverine-blues-1993":true,"feed-her-to-the-sharks:fortitude-2015":true,"feed-her-to-the-sharks:savage-seas-2013":true,"gatecreeper:dark-superstition-2024":true,"gatecreeper:deserted-2019":true,"gatecreeper:sonoran-depravation-2016":true,"i-prevail:heart-vs-mind-ep-2014":true,"i-prevail:lifelines-2016":true,"i-prevail:trauma-2019":true,"i-prevail:true-power-2022":true,"i-prevail:violent-nature-2025":true,"immortal:at-the-heart-of-winter-1999":true,"immortal:pure-holocaust-1993":true,"immortal:sons-of-northern-darkness-2002":true,"in-flames:clayman-2000":true,"in-flames:colony-1999":true,"in-flames:the-jester-race-1996":true,"in-flames:whoracle-1997":true,"job-for-a-cowboy:demonocracy-2012":true,"job-for-a-cowboy:doom-ep-2005":true,"job-for-a-cowboy:genesis-2007":true,"job-for-a-cowboy:gloom-ep-2011":true,"job-for-a-cowboy:moon-healer-2024":true,"job-for-a-cowboy:ruination-2009":true,"job-for-a-cowboy:sun-eater-2014":true,"killswitch-engage:alive-or-just-breathing-2002":true,"killswitch-engage:as-daylight-dies-2006":true,"killswitch-engage:atonement-2019":true,"killswitch-engage:disarm-the-descent-2013":true,"killswitch-engage:incarnate-2016":true,"killswitch-engage:killswitch-engage-2000":true,"killswitch-engage:killswitch-engage-2009":true,"killswitch-engage:the-end-of-heartache-2004":true,"killswitch-engage:this-consequence-2025":true,"left-to-the-wolves:in-the-absence-of-humanity-2015":true,"left-to-the-wolves:in-the-absence-of-humanity-x":true,"left-to-the-wolves:war-upon-the-modern-age-ep-2013":true,"mayhem:de-mysteriis-dom-sathanas-1994":true,"mayhem:deathcrush-ep-1987":true,"mental-cruelty:a-hill-to-die-up-n-2021":true,"mental-cruelty:echoes-of-a-forlorn-land-2026":true,"mental-cruelty:inferis-2019":true,"mental-cruelty:pereat-mundus-ep-2016":true,"mental-cruelty:purgatorium-2018":true,"mental-cruelty:zwielicht-2023":true,"meshuggah:catch-thirtythree-2005":true,"meshuggah:chaosphere-1998":true,"meshuggah:contradictions-collapse-1991":true,"meshuggah:destroy-erase-improve-1995":true,"meshuggah:immutable-2022":true,"meshuggah:koloss-2012":true,"meshuggah:nothing-2002":true,"meshuggah:obzen-2008":true,"meshuggah:the-violent-sleep-of-reason-2016":true,"mg-a:age-of-excuse-2019":true,"mg-a:exercises-in-futility-2015":true,"mg-a:further-down-the-nest-ep-2007":true,"mg-a:groza-2008":true,"mg-a:md-os-ci-ep-2006":true,"mg-a:presence-ep-2006":true,"mg-a:traitors-to-the-human-cause-2026":true,"mg-a:with-hearts-toward-none-2012":true,"morbid-angel:altars-of-madness-1989":true,"morbid-angel:blessed-are-the-sick-1991":true,"morbid-angel:covenant-1993":true,"morbid-angel:domination-1995":true,"morbid-angel:formulas-fatal-to-the-flesh-1998":true,"morbid-angel:gateways-to-annihilation-2000":true,"morbid-angel:heretic-2003":true,"morbid-angel:illud-divinum-insanus-2011":true,"morbid-angel:kingdoms-disdained-2017":true,"motionless-in-white:creatures-2010":true,"motionless-in-white:decades-2026":true,"motionless-in-white:disguise-2019":true,"motionless-in-white:graveyard-shift-2017":true,"motionless-in-white:infamous-2012":true,"motionless-in-white:reincarnate-2014":true,"motionless-in-white:scoring-the-end-of-the-world-2022":true,"necrophobic:bloodhymns-2002":true,"necrophobic:darkside-1997":true,"necrophobic:dawn-of-the-damned-2020":true,"necrophobic:death-to-all-2009":true,"necrophobic:hrimthursum-2006":true,"necrophobic:in-the-twilight-grey-2024":true,"necrophobic:mark-of-the-necrogram-2018":true,"necrophobic:the-nocturnal-silence-1993":true,"necrophobic:the-third-antichrist-1999":true,"necrophobic:womb-of-lilithu-2013":true,"obituary:back-from-the-dead-1997":true,"obituary:cause-of-death-1990":true,"obituary:darkest-day-2009":true,"obituary:dying-of-everything-2023":true,"obituary:frozen-in-time-2005":true,"obituary:inked-in-blood-2014":true,"obituary:obituary-2017":true,"obituary:slowly-we-rot-1989":true,"obituary:the-end-complete-1992":true,"obituary:world-demise-1994":true,"obituary:xecutioner-s-return-2007":true,"parkway-drive:atlas-2012":true,"parkway-drive:darker-still-2022":true,"parkway-drive:deep-blue-2010":true,"parkway-drive:horizons-2007":true,"parkway-drive:ire-2015":true,"parkway-drive:killing-with-a-smile-2005":true,"parkway-drive:reverence-2018":true,"satyricon:dark-medieval-times-1993":true,"satyricon:deep-calleth-upon-deep-2017":true,"satyricon:nemesis-divina-1996":true,"satyricon:now-diabolical-2006":true,"satyricon:rebel-extravaganza-1999":true,"satyricon:satyricon-2013":true,"satyricon:the-age-of-nero-2008":true,"satyricon:the-shadowthrone-1994":true,"satyricon:volcano-2002":true,"suffocation:blood-oath-2009":true,"suffocation:breeding-the-spawn-1993":true,"suffocation:despise-the-sun-ep-1998":true,"suffocation:effigy-of-the-forgotten-1991":true,"suffocation:human-waste-ep-1991":true,"suffocation:hymns-from-the-apocrypha-2023":true,"suffocation:of-the-dark-light-2017":true,"suffocation:pierced-from-within-1995":true,"suffocation:pinnacle-of-bedlam-2013":true,"suffocation:souls-to-deny-2004":true,"suffocation:suffocation-2006":true,"unearth:darkness-in-the-light-2011":true,"unearth:extinction-s-2018":true,"unearth:iii-in-the-eyes-of-fire-2006":true,"unearth:the-march-2008":true,"unearth:the-oncoming-storm-2004":true,"unearth:the-stings-of-conscience-2001":true,"unearth:the-wretched-the-ruinous-2023":true,"unearth:watchers-of-rule-2014":true};
-const DONE_BANDS=["Whitechapel","Chelsea Grin","Slaughter to Prevail","Suicide Silence","Fit for an Autopsy","Lorna Shore","Thy Art Is Murder","Signs of the Swarm","Ingested","Shadow of Intent","Bodysnatcher","AngelMaker","Carcosa","All Shall Perish","Despised Icon","Carnifex","Emmure","Ov Sulfur","Worm Shepherd","Lamb of God","Slipknot","Miss May I","Kublai Khan TX","Trivium"];
+/* ---- Reading the two text files. The tests run this part outside a browser, so it must not touch the page. ---- */
+const SETTING=/^(playlist|description|page title|page note)\s*:\s*(.*)$/i;
+const LINK=/\s+https?:\/\/\S+$/;                 /* a MusicBrainz link after an artist's name is for the script */
+/* What a tick is saved under. A name in Latin letters keeps the form it always had, oddities included
+   (an accent becomes a dash), so that ticks made long ago still fit. A name with letters of another
+   script keeps those letters, and a name of symbols alone is spelled out by their numbers. */
+const slug=s=>{const t=s.toLowerCase().normalize("NFKD");
+  const made=(/[^\P{L}\p{Script=Latin}]/u.test(t)?t.replace(/[^\p{L}\p{N}]+/gu,"-"):t.replace(/[^\w]+/g,"-")).replace(/^-|-$/g,"");
+  return made||[...s.trim()].map(c=>c.codePointAt(0).toString(16)).join("-");};
+/* The same comparison of names as norm() in common.py: case, accents and punctuation do not count. */
+const norm=name=>{const s=name.normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().replace(/\u0142/g,"l").replace(/\u00f8/g,"o").replace(/\u00e6/g,"ae").replace(/&/g,"and");
+  return s.replace(/[^\p{L}\p{N}]/gu,"")||s.trim();};
+const linesOf=text=>text.replace(/^\ufeff/,"").split("\n");     /* a line ends at a line feed and nowhere else */
+const DATE=/^\d{4}(-\d\d){0,2}$/;
 
-/* name, note, tag, albums "Title|year|note" */
-const PHASES=[
- {title:"Phase 1: Into death and blackened death metal",groups:[{bands:[
-  ["Job for a Cowboy","Deathcore classic first, then a turn into technical and progressive death metal.","now",["Doom (EP)|2005","Genesis|2007","Ruination|2009","Gloom (EP)|2011","Demonocracy|2012","Sun Eater|2014","Moon Healer|2024"]],
-  ["Gatecreeper","Old-school death metal built on huge, groovy riffs.","",["Gatecreeper (EP)|2014||o","Sonoran Depravation|2016","Sweltering Madness (EP)|2017||o","Deserted|2019","An Unexpected Reality (EP)|2021|Surprise EP, well reviewed|o","Dark Superstition|2024"]],
-  ["Behemoth","The essential blackened death metal band.","",["And the Forests Dream Eternally (EP)|1994||o","Sventevith (Storming Near the Baltic)|1995|Raw early black metal","Grom|1996","Bewitching the Pomerania (EP)|1997||o","Pandemonic Incantations|1998","Satanica|1999","Thelema.6|2000|Blackened death sound takes shape","Zos Kia Cultus (Here and Beyond)|2002","Demigod|2004","The Apostasy|2007","Evangelion|2009","The Satanist|2014","I Loved You at Your Darkest|2018","Opvs Contra Natvram|2022","The Shit ov God|2025","I, Scvlptor|2026"]],
-  ["Meshuggah","Detour: polyrhythmic riffs over a steady 4/4, the blueprint for djent and a big influence on modern deathcore.","",["Psykisk Testbild (EP)|1989|Debut EP|o","Contradictions Collapse|1991|Thrash-based early sound","None (EP)|1994|Bonus tracks on the Contradictions Collapse reissue|o","Destroy Erase Improve|1995","Chaosphere|1998","Nothing|2002","I (EP)|2004|One 21-minute track|o","Catch Thirtythree|2005|One continuous piece","obZen|2008|Has \"Bleed\"","Koloss|2012","The Violent Sleep of Reason|2016","Immutable|2022"]],
-  ["After the Burial","Detour: Meshuggah-inspired progressive metalcore and djent with deathcore heaviness.","",["Forging a Future Self|2006","Rareform|2008|Reissued in 2009 with new vocals","In Dreams|2010","Wolves Within|2013","This Life Is All We Have|2013|Re-recording of Forging a Future Self songs|o","Dig Deep|2016","Evergreen|2019","Embrace the Infinity (EP)|2023"]],
-  ["Enterprise Earth","Detour: heavy, technical deathcore built on big grooves.","",["23 (EP)|2014||o","Patient 0|2015","Embodiment|2017","Luciferous|2019","Foundation of Bones (EP)|2020||o","The Chosen|2022","Death: An Anthology|2024","Descent into Madness (EP)|2025"]],
-  ["Carnation","Old-school death metal that adds groove, melodic leads and some clean vocals later on.","",["Cemetery of the Insane (EP)|2015||o","Chapel of Abhorrence|2018","Where Death Lies|2020","Cursed Mortality|2023","Symphony in Flesh|2026"]],
-  ["Death","The foundation of the genre, more technical and melodic with each album.","",["Scream Bloody Gore|1987","Leprosy|1988","Spiritual Healing|1990","Human|1991","Individual Thought Patterns|1993","Symbolic|1995","The Sound of Perseverance|1998"]],
-  ["Mental Cruelty","German blackened, symphonic deathcore.","",["Pereat Mundus (EP)|2016","Purgatorium|2018","Inferis|2019","A Hill to Die Upøn|2021|Blackened, symphonic shift","Zwielicht|2023","Echoes of a Forlorn Land|2026"]],
- ]}]},
- {title:"Phase 2: More death, blackened death and black metal",groups:[
-  {name:"Death metal",bands:[
-   ["Possessed","Bay Area band often credited with the first death metal album; their song \"Death Metal\" may have named the genre.","",["Seven Churches|1985|Often called the first death metal album","Beyond the Gates|1986","The Eyes of Horror (EP)|1987","Revelations of Oblivion|2019"]],
-   ["Cannibal Corpse","The best-known death metal band. Corpsegrinder joins on Vile.","",["Eaten Back to Life|1990","Butchered at Birth|1991","Tomb of the Mutilated|1992","The Bleeding|1994","Vile|1996","Gallery of Suicide|1998","Bloodthirst|1999","Gore Obsessed|2002","The Wretched Spawn|2004","Kill|2006","Evisceration Plague|2009","Torture|2012","A Skeletal Domain|2014","Red Before Black|2017","Violence Unimagined|2021","Chaos Horrific|2023"]],
-   ["Bolt Thrower","Groove-heavy war metal.","",["In Battle There Is No Law|1988","Realm of Chaos: Slaves to Darkness|1989","War Master|1991","The IVth Crusade|1992","Spearhead (EP)|1992||o","...For Victory|1994","Mercenary|1998","Honour – Valour – Pride|2001","Those Once Loyal|2005"]],
-   ["Obituary", "Florida death metal at its slowest and sludgiest, with John Tardy's famous roar. Key albums count; the rest are optional.", "", ["Slowly We Rot|1989", "Cause of Death|1990|The classic", "The End Complete|1992", "Don't Care (EP)|1994||o", "World Demise|1994||o", "Back from the Dead|1997||o", "Frozen in Time|2005||o", "Xecutioner's Return|2007||o", "Left to Die (EP)|2008||o", "Darkest Day|2009||o", "Inked in Blood|2014||o", "Ten Thousand Ways to Die (EP)|2016||o", "Obituary|2017||o", "Dying of Everything|2023|Strong recent album|o"]],
-   ["Deicide","Florida death metal at its most blasphemous: fast, tight riffing and Glen Benton's layered high-and-low vocals.","",["Deicide|1990|Debut classic","Legion|1992|Often called their best","Once upon the Cross|1995","Serpents of the Light|1997","Insineratehymn|2000","In Torment in Hell|2001","Scars of the Crucifix|2004","The Stench of Redemption|2006","Till Death Do Us Part|2008","To Hell with God|2011","In the Minds of Evil|2013","Overtures of Blasphemy|2018","Banished by Sin|2024"]],
-   ["Entombed","The Swedish 'buzzsaw' guitar sound, then the birth of death 'n' roll. Key albums count; the rest are optional.","",["Left Hand Path|1990|Defined Swedish death metal","Clandestine|1991","Crawl (EP)|1991||o","Stranger Aeons (EP)|1992||o","Wolverine Blues|1993|Death 'n' roll","Hollowman (EP)|1993||o","Wreckage (EP)|1997||o","DCLXVI: To Ride, Shoot Straight and Speak the Truth|1997||o","Same Difference|1998||o","Uprising|2000||o","Morning Star|2001||o","Inferno|2003||o","When in Sodom (EP)|2006||o","Serpent Saints: The Ten Amendments|2007||o"]],
-   ["Bloodbath","Swedish supergroup with members of Opeth and Katatonia, reviving the old-school Entombed-style buzzsaw sound.","",["Breeding Death (EP)|2000","Resurrection Through Carnage|2002","Nightmares Made Flesh|2004","Unblessing the Purity (EP)|2008","The Fathomless Mastery|2008","Grand Morbid Funeral|2014","The Arrow of Satan Is Drawn|2018","Survival of the Sickest|2022"]],
-   ["Morbid Angel","A defining classic of the genre. Key albums count; the rest are optional.","",["Altars of Madness|1989","Abominations of Desolation|1991|Shelved 1986 debut, released 1991|o","Blessed Are the Sick|1991","Covenant|1993","Domination|1995","Formulas Fatal to the Flesh|1998","Gateways to Annihilation|2000","Heretic|2003||o","Illud Divinum Insanus|2011||o","Kingdoms Disdained|2017"]],
-   ["Suffocation", "Brutal, technical death metal. The breakdown is basically their invention, and deathcore owes them a lot. Key albums count; the rest are optional.", "", ["Human Waste (EP)|1991||o", "Effigy of the Forgotten|1991|The blueprint", "Breeding the Spawn|1993", "Pierced from Within|1995", "Despise the Sun (EP)|1998||o", "Souls to Deny|2004", "Suffocation|2006||o", "Blood Oath|2009||o", "Pinnacle of Bedlam|2013||o", "...Of the Dark Light|2017||o", "Hymns from the Apocrypha|2023||o"]],
-   ["Cryptopsy","Montreal technical and brutal death metal: chaotic riffs, extreme vocals and Flo Mounier's famously fast drumming.","",["Blasphemy Made Flesh|1994","None So Vile|1996|The landmark","Whisper Supremacy|1998","...And Then You'll Beg|2000","Once Was Not|2005","The Unspoken King|2008|Divisive deathcore detour","Cryptopsy|2012","The Book of Suffering: Tome I (EP)|2015","The Book of Suffering: Tome II (EP)|2018","As Gomorrah Burns|2023","An Insatiable Violence|2025"]],
-   ["Dying Fetus","Groovy, brutal, and a big influence on deathcore.","",["Purification Through Violence|1996","Killing on Adrenaline|1998","Destroy the Opposition|2000","Grotesque Impalement (EP)|2000||o","Stop at Nothing|2003","War of Attrition|2007","Descend into Depravity|2009","Reign Supreme|2012","Wrong One to Fuck With|2017","Make Them Beg for Death|2023"]],
-   ["Fulci","Modern Italian death metal built around Lucio Fulci's gore films: groovy, slam-leaning riffs and horror-movie samples.","",["Opening the Hell Gates|2015","Tropical Sun|2019","Exhumed Information|2021","Duck Face Killings|2024"]],
-   ["Carcass","UK grindcore pioneers who invented goregrind, then made Heartwork, a melodic death metal landmark. Key albums count; the rest are optional.","",["Reek of Putrefaction|1988|Raw goregrind|o","Symphonies of Sickness|1989","Necroticism – Descanting the Insalubrious|1991","Tools of the Trade (EP)|1992||o","Heartwork|1993|Melodic death metal landmark","The Heartwork EP|1993||o","Swansong|1996||o","Surgical Steel|2013|Reunion album","Surgical Remission/Surplus Steel (EP)|2014||o","Despicable (EP)|2020||o","Torn Arteries|2021||o"]]
-  ]},
-  {name:"Melodic death metal",bands:[
-   ["At the Gates", "Gothenburg melodic death metal. Slaughter of the Soul shaped a generation of metalcore. Key albums count; the rest are optional.", "", ["Gardens of Grief (EP)|1991||o", "The Red in the Sky Is Ours|1992||o", "With Fear I Kiss the Burning Darkness|1993||o", "Terminal Spirit Disease|1994", "Slaughter of the Soul|1995|The essential one", "At War with Reality|2014|Reunion album", "To Drink from the Night Itself|2018||o", "The Mirror Black (EP)|2019||o", "With the Pantheons Blind (EP)|2019||o", "The Nightmare of Being|2021|More experimental|o", "The Ghost of a Future Dead|2026||o"]],
-   ["In Flames","Gothenburg's most melodic band, before their later alt-metal turn. Key albums count; the rest are optional.","",["Lunar Strain|1994||o","Subterranean (EP)|1995||o","The Jester Race|1996","Black-Ash Inheritance (EP)|1997||o","Whoracle|1997","Colony|1999","Clayman|2000","Reroute to Remain|2002|Alt-metal turn begins|o","Soundtrack to Your Escape|2004||o","Come Clarity|2006|Heavier return|o","A Sense of Purpose|2008||o","Sounds of a Playground Fading|2011||o","Siren Charms|2014||o","Battles|2016||o","I, the Mask|2019||o","Foregone|2023|Back toward their roots|o"]],
-   ["Dark Tranquillity","The moodier, more atmospheric side of Gothenburg, with keyboards. Key albums count; the rest are optional.","",["Trail of Life Decayed (EP)|1991||o","A Moonclad Reflection (EP)|1992||o","Skydancer|1993||o","The Gallery|1995","Of Chaos and Eternal Night (EP)|1995||o","Enter Suicidal Angels (EP)|1996||o","The Mind's I|1997||o","Projector|1999|Adds clean vocals","Haven|2000||o","Damage Done|2002","Character|2005","Fiction|2007||o","We Are the Void|2010||o","Zero Distance (EP)|2012||o","Construct|2013||o","Atoma|2016||o","Moment|2020||o","Endtime Signals|2024||o"]],
-   ["Arch Enemy","Swedish melodic death metal built on Michael Amott's guitar leads, with three eras of vocalists. Key albums count; the rest are optional.","",["Black Earth|1996||o","Stigmata|1998||o","Burning Bridges|1999","Wages of Sin|2001|Angela Gossow joins","Anthems of Rebellion|2003||o","Doomsday Machine|2005","Rise of the Tyrant|2007||o","The Root of All Evil|2009|Re-recordings of early songs|o","Khaos Legions|2011||o","War Eternal|2014|Alissa White-Gluz joins","Will to Power|2017||o","Deceivers|2022||o","Blood Dynasty|2025||o"]],
-   ["Children of Bodom","Finnish melodic death metal with power metal speed and guitar and keyboard duels. Key albums count; the later albums are optional.","",["Something Wild|1997","Hatebreeder|1999","Follow the Reaper|2000","Hate Crew Deathroll|2003","Are You Dead Yet?|2005","Blooddrunk|2008||o","Relentless Reckless Forever|2011||o","Halo of Blood|2013||o","I Worship Chaos|2015||o","Hexed|2019||o"]],
-   ["Amon Amarth","Swedish melodic death metal: mid-tempo, anthemic and groove-heavy, with Viking themes.","",["Sorrow Throughout the Nine Worlds (EP)|1996||o","Once Sent from the Golden Hall|1998","The Avenger|1999","The Crusher|2001","Versus the World|2002","Fate of Norns|2004","With Oden on Our Side|2006","Twilight of the Thunder God|2008","Surtur Rising|2011","Deceiver of the Gods|2013","Jomsviking|2016","Berserker|2019","The Great Heathen Army|2022","The Allfather Awakens|2026"]]
-  ]},
-  {name:"Blackened death metal",bands:[
-   ["Belphegor","Fast, evil and relentless.","",["The Last Supper|1995","Blutsabbath|1997","Necrodaemon Terrorsathan|2000","Lucifer Incestus|2003","Goatreich – Fleshcult|2005","Pestapokalypse VI|2006","Bondage Goat Zombie|2008","Walpurgis Rites – Hexenwahn|2009","Blood Magick Necromance|2011","Conjuring the Dead|2014","Totenritual|2017","The Devils|2022"]],
-   ["Dissection","Melodic, blackened and hugely influential.","",["Into Infinite Obscurity (EP)|1991||o","The Somberlain|1993","Storm of the Light's Bane|1995","Reinkaos|2006"]],
-   ["Necrophobic","Swedish blackened death metal.","",["The Nocturnal Silence|1993","Darkside|1997","The Third Antichrist|1999","Bloodhymns|2002","Hrimthursum|2006","Death to All|2009","Womb of Lilithu|2013","Mark of the Necrogram|2018","Dawn of the Damned|2020","In the Twilight Grey|2024"]]
-  ]},
-  {name:"Black metal",bands:[
-   ["Hellhammer","Tom G. Warrior's crude, primitive first band, a seed of black and death metal. One EP.","",["Apocalyptic Raids (EP)|1984"]],
-   ["Celtic Frost","Hellhammer's successor: dark, heavy and experimental, hugely influential on black, death and doom. Key albums count; the rest are optional.","",["Morbid Tales|1984|Mini-album","Emperor's Return (EP)|1985||o","To Mega Therion|1985","Into the Pandemonium|1987|Experimental","Cold Lake|1988|Infamous glam misstep|o","Vanity/Nemesis|1990||o","Monotheist|2006|Dark, doomy comeback"]],
-   ["Bathory", "Invented the black metal template, then Viking metal (Amon Amarth's roots). Key albums count; the rest are optional.", "", ["Bathory|1984|Raw debut|o", "The Return......|1985||o", "Under the Sign of the Black Mark|1987", "Blood Fire Death|1988|Black-to-Viking bridge", "Hammerheart|1990|Viking metal begins", "Twilight of the Gods|1991||o", "Requiem|1994||o", "Octagon|1995||o", "Blood on Ice|1996||o", "Destroyer of Worlds|2001||o", "Nordland I|2002||o", "Nordland II|2003||o"]],
-   ["Mayhem","The center of the Norwegian second wave: cold, raw and infamous. Key albums count; the rest are optional.","",["Deathcrush (EP)|1987","De Mysteriis Dom Sathanas|1994|The black metal classic","Wolf's Lair Abyss (EP)|1997||o","Grand Declaration of War|2000|Strange and experimental|o","Chimera|2004||o","Ordo Ad Chao|2007||o","Esoteric Warfare|2014||o","Daemon|2019||o","Atavistic Black Disorder / Kommando (EP)|2021||o","Liturgy of Death|2026||o"]],
-   ["Darkthrone", "The 'unholy trilogy' that defined lo-fi, raw black metal. Later albums turn crust punk and heavy metal. Key albums count; the rest are optional.", "", ["Soulside Journey|1991|Death metal debut|o", "A Blaze in the Northern Sky|1992", "Under a Funeral Moon|1993", "Transilvanian Hunger|1994", "Panzerfaust|1995||o", "Total Death|1996||o", "Goatlord|1996||o", "Ravishing Grimness|1999||o", "Plaguewielder|2001||o", "Hate Them|2003||o", "Sardonic Wrath|2004||o", "Too Old, Too Cold (EP)|2006||o", "The Cult Is Alive|2006|Crust punk turn|o", "NWOBHM (EP)|2007||o", "F.O.A.D.|2007||o", "Dark Thrones and Black Flags|2008||o", "Circle the Wagons|2010||o", "The Underground Resistance|2013||o", "Arctic Thunder|2016||o", "Old Star|2019||o", "Eternal Hails......|2021||o", "Astral Fortress|2022||o", "It Beckons Us All.......|2024||o", "Pre-Historic Metal|2026||o"]],
-   ["Immortal","Essential Norwegian black metal: icy, fast, and later more epic and heavy-metal-flavored. Key albums count; the rest are optional.","",["Immortal (EP)|1991||o","Diabolical Fullmoon Mysticism|1992||o","Pure Holocaust|1993","Battles in the North|1995||o","Blizzard Beasts|1997||o","At the Heart of Winter|1999|Epic turn","Damned in Black|2000||o","Sons of Northern Darkness|2002","All Shall Fall|2009||o","Northern Chaos Gods|2018||o","War Against All|2023||o"]],
-   ["Satyricon","Norwegian second wave that later turned into groovy, mid-tempo 'black 'n' roll'.","",["Dark Medieval Times|1993","The Shadowthrone|1994","Nemesis Divina|1996|Has 'Mother North'","Rebel Extravaganza|1999","Intermezzo II (EP)|1999||o","Volcano|2002|Black 'n' roll turn begins","Now, Diabolical|2006|Has 'K.I.N.G.'","My Skin Is Cold (EP)|2008||o","The Age of Nero|2008","Satyricon|2013","Deep Calleth Upon Deep|2017","Satyricon & Munch|2022|Ambient piece for a Munch exhibition, not metal|o"]],
-   ["Dimmu Borgir","Symphonic black metal, a natural step after Lorna Shore and Worm Shepherd.","",["Inn i evighetens mørke (EP)|1994||o","For All Tid|1995","Stormblåst|1996","Devil's Path (EP)|1996||o","Enthrone Darkness Triumphant|1997","Spiritual Black Dimensions|1999","Puritanical Euphoric Misanthropia|2001","Death Cult Armageddon|2003","Stormblåst MMV|2005|Re-recording of Stormblåst|o","In Sorte Diaboli|2007","Abrahadabra|2010","Eonian|2018","Grand Serpent Rising|2026"]],
-   ["Emperor","Symphonic black metal classic.","",["Emperor (EP)|1993||o","In the Nightside Eclipse|1994","As the Shadows Rise (EP)|1994||o","Reverence (EP)|1996||o","Anthems to the Welkin at Dusk|1997","IX Equilibrium|1999","Prometheus: The Discipline of Fire & Demise|2001"]],
-   ["Mgła","Polish, anonymous and hooded: hypnotic, melodic modern black metal built on repeating riffs.","",["Presence (EP)|2006","Mdłości (EP)|2006","Further Down the Nest (EP)|2007","Groza|2008","With Hearts Toward None|2012","Exercises in Futility|2015|Modern classic","Age of Excuse|2019","Traitors to the Human Cause|2026|Surprise release"]]
-  ]}
- ]},
- {title:"Phase 3: Metalcore essentials",groups:[{bands:[
-  ["Attila","Bouncy, nu-metal-flavored metalcore in the Emmure lane.","",["Fallacy|2007|Not on most streaming services|o","Soundtrack to a Party|2008","Rage|2010","Outlawed|2011","About That Life|2013","Guilty Pleasure|2014","Chaos|2016","Villain|2019","Closure|2021","Concrete Throne|2026"]],
-  ["Killswitch Engage","The classic metalcore band.","",["Killswitch Engage|2000","Alive or Just Breathing|2002","The End of Heartache|2004","As Daylight Dies|2006","Killswitch Engage|2009|Second self-titled album","Disarm the Descent|2013","Incarnate|2016","Atonement|2019","This Consequence|2025"]],
-  ["Converge","Foundational metalcore and mathcore: chaotic, raw and hugely influential. Key albums count; the rest are optional.","",["Halo in a Haystack|1994||o","Petitioning the Empty Sky|1996||o","When Forever Comes Crashing|1998||o","Jane Doe|2001|The landmark","You Fail Me|2004","No Heroes|2006||o","Axe to Fall|2009","All We Love We Leave Behind|2012||o","The Dusk in Us|2017||o","Beautiful Ruin (EP)|2018||o","Bloodmoon: I|2021|With Chelsea Wolfe|o","Love Is Not Enough|2026||o","Hum of Hurt|2026||o"]],
-  ["August Burns Red","Technical and riff-heavy, mostly harsh vocals.","",["Looks Fragile After All (EP)|2004||o","Thrill Seeker|2005","Messengers|2007","Constellations|2009","Leveler|2011","Sleddin' Hill|2012|Metalcore Christmas album|o","Rescue & Restore|2013","Found in Far Away Places|2015","Phantom Anthem|2017","Guardians|2020","Death Below|2023","Season of Surrender|2026"]],
-  ["Parkway Drive","Huge breakdowns and energy.","",["Don't Close Your Eyes (EP)|2004||o","Killing with a Smile|2005","Horizons|2007","Deep Blue|2010","Atlas|2012","Ire|2015","Reverence|2018","Darker Still|2022"]],
-  ["As I Lay Dying","Fast and heavy with melodic leads.","",["Beneath the Encasing of Ashes|2001|Not on most streaming services|o","Frail Words Collapse|2003","Shadows Are Security|2005","An Ocean Between Us|2007","The Powerless Rise|2010","Awakened|2012","Shaped by Fire|2019","Through Storms Ahead|2024"]],
-  ["Bullet for My Valentine","Welsh metalcore with thrash riffs, big solos and huge choruses. Key albums count; the softer ones are optional.","",["Bullet for My Valentine (EP)|2004||o","Hand of Blood (EP)|2005||o","The Poison|2005|The classic","Scream Aim Fire|2008","Fever|2010","Temper Temper|2013|Softer, weakest-rated|o","Venom|2015|Heavier return","Gravity|2018|Most radio-friendly|o","Bullet for My Valentine|2021|Their heaviest"]],
-  ["Architects","British metalcore, heavier and more atmospheric over time.","",["Nightmares|2006","Ruin|2007","Hollow Crown|2009","The Here and Now|2011","Daybreaker|2012","Lost Forever // Lost Together|2014","All Our Gods Have Abandoned Us|2016","Holy Hell|2018","For Those That Wish to Exist|2021","The Classic Symptoms of a Broken Spirit|2022","The Sky, the Earth & All Between|2025"]],
-  ["Bring Me the Horizon","Starts as deathcore, ends as pop and alt-rock. The later albums are much softer. Key albums count; the pop-leaning later albums are optional.","",["This Is What the Edge of Your Seat Was Made For (EP)|2004||o","Count Your Blessings|2006","Suicide Season|2008","There Is a Hell Believe Me I've Seen It...|2010","Sempiternal|2013","That's the Spirit|2015||o","Amo|2019||o","Post Human: Survival Horror|2020|Heavy, nu-metal and metalcore return","Post Human: Nex Gen|2024||o","Count Your Blessings: Repented|2026|Re-recording of the debut|o"]],
-  ["Motionless in White","Gothic, industrial metalcore with big choruses.","",["The Whorror (EP)|2007||o","When Love Met Destruction (EP)|2009||o","Creatures|2010","Infamous|2012","Reincarnate|2014","Graveyard Shift|2017","Disguise|2019","Scoring the End of the World|2022","Decades|2026"]],
-  ["I Prevail","Modern Michigan metalcore: huge melodic choruses next to heavy breakdowns and harsh vocals.","",["Heart vs. Mind (EP)|2014|Includes their Blank Space cover","Lifelines|2016","Trauma|2019","True Power|2022","Violent Nature|2025"]],
-  ["Unearth","One of the heavier metalcore bands, with thrash riffs.","",["Above the Fall of Man (EP)|1999||o","The Stings of Conscience|2001","Endless (EP)|2002||o","The Oncoming Storm|2004","III: In the Eyes of Fire|2006","The March|2008","Darkness in the Light|2011","Watchers of Rule|2014","Extinction(s)|2018","The Wretched; the Ruinous|2023","Bask in the Blood of Our Demons (EP)|2024||o"]],
-  ["All That Remains","Melodic metalcore.","",["Behind Silence and Solitude|2002","This Darkened Heart|2004","The Fall of Ideals|2006","Overcome|2008","For We Are Many|2010","A War You Cannot Win|2012","The Order of Things|2015","Madness|2017","Victim of the New Disease|2018","Antifragile|2025"]],
-  ["Feed Her to the Sharks","Melbourne melodic metalcore with big choruses. Back together since 2024.","",["The Beauty of Falling|2010|Not on most streaming services|o","Savage Seas|2013","Fortitude|2015"]]
- ]}]},
- {title:"Phase 4: Deathcore extras",groups:[{bands:[
-  ["Black Tongue","Downtempo deathcore with heavy doom influence: slow and crushing.","",["Falsifier (EP)|2013||o","Born Hanged (EP)|2014||o","The Unconquerable Dark|2015","Nadir|2018"]],
-  ["Left to the Wolves","Small Kentucky band tagged death metal and metalcore.","",["War Upon the Modern Age (EP)|2013","In the Absence of Humanity|2015"]],
-  ["As Blood Runs Black","First-wave LA deathcore with a metalcore edge. Allegiance is an early classic.","",["Allegiance|2006","Instinct|2011","Ground Zero|2014"]],
-  ["Acrania","Extreme metal with thrash, prog, Latin jazz and brass.","",["In Peaceful Chaos (EP)|2007||o","Unbreakable Fury|2010","An Uncertain Collision|2012","Fearless|2015","Unbreakable Fury (Re-Recording)|2023||o"]],
-  ["Aversions Crown","Dense, sci-fi Australian deathcore, close to Thy Art Is Murder.","",["Aversions Crown (EP)|2009|Self-released, not on most streaming services|o","Servitude|2011","Tyrant|2014","Xenocide|2017","Hell Will Come for Us All|2020","A Voice from the Outer Dark (EP)|2025"]],
-  ["Born of Osiris","Tech and progressive deathcore with keyboards and djent-style riffs, close to After the Burial.","",["The New Reign (EP)|2007","A Higher Place|2009","The Discovery|2011","Tomorrow We Die Alive|2013","Soul Sphere|2015","The Eternal Reign (EP)|2017|Re-recording of The New Reign|o","The Simulation|2019","Angel or Alien|2021","Through Shadows|2025"]],
-  ["Distant","Extremely heavy, with dystopian atmosphere.","",["Slither (EP)|2015","Tsukuyomi (EP)|2017","Tyrannotophia|2019","Dawn of Corruption (EP)|2020","Aeons of Oblivion|2021","Dusk of Anguish (EP)|2021","Heritage|2023","Tsukuyomi: The Origin|2024","Into Despair|2026"]],
-  ["Within Destruction","Brutal deathcore with groove and Japanese influence.","",["From the Depths|2012","Void|2016","Deathwish|2018","Yōkai|2020","Lotus|2022","Rebirth (EP)|2023||o","Animetal|2025"]],
-  ["Oceano","First-wave, breakdown-heavy deathcore. Sample Depths first.","try",["Depths|2009","Contagion|2010","Incisions|2013","Ascendants|2015","Revelation|2017","Living Chaos|2024"]],
-  ["Rings of Saturn","Frantic tech deathcore. Sample Lugal Ki En first.","try",["Embryonic Anomaly|2010","Dingir|2013","Lugal Ki En|2014","Ultu Ulla|2017","Gidim|2019","Rings of Saturn|2022"]],
-  ["Infant Annihilator","Absurdly technical, with deliberately shocking lyrics. Sample first.","try",["The Palpable Leprosy of Pollution|2012","The Elysian Grandeval Galèriarch|2016","The Battle of Yaldabaoth|2019","The Somnial Plunge into Cyclic Ebullition|2026|Released December 1"]]
- ]}]},
- {title:"Phase 5: Thrash and groove metal",groups:[{bands:[
-  ["Venom","Crude early-'80s British proto-thrash whose album Black Metal named a genre and inspired thrash, death and black metal. Key albums count; the rest are optional.","",["Welcome to Hell|1981","Black Metal|1982|Named the genre","At War with Satan|1984","Possessed|1985||o","Calm Before the Storm|1987||o","Prime Evil|1989||o","Temples of Ice|1991||o","The Waste Lands|1992||o","Cast in Stone|1997||o","Resurrection|2000||o","Metal Black|2006||o","Hell|2008||o","Fallen Angels|2011||o","From the Very Depths|2015||o","100 Miles to Hell (EP)|2017||o","Storm the Gates|2018||o","Into Oblivion|2026||o"]],
-  ["Slayer","The most extreme of thrash's Big Four, and a direct ancestor of death and black metal.","",["Show No Mercy|1983","Haunting the Chapel (EP)|1984","Hell Awaits|1985","Reign in Blood|1986|The classic","South of Heaven|1988","Seasons in the Abyss|1990","Divine Intervention|1994","Undisputed Attitude|1996|Mostly punk covers|o","Diabolus in Musica|1998","God Hates Us All|2001","Christ Illusion|2006","World Painted Blood|2009","Repentless|2015"]],
-  ["Metallica","The biggest band in metal: thrash pioneers who went mainstream, then hard rock, then back to thrash.","",["Kill 'Em All|1983","Ride the Lightning|1984","Master of Puppets|1986","The $5.98 E.P.: Garage Days Re-Revisited|1987|Covers EP|o","...And Justice for All|1988","Metallica|1991|The Black Album","Load|1996|Hard rock turn","Reload|1997","Garage Inc.|1998|Covers album|o","St. Anger|2003","Death Magnetic|2008|Return to thrash","Lulu|2011|Collaboration with Lou Reed|o","Hardwired... to Self-Destruct|2016","72 Seasons|2023"]],
-  ["Megadeth","Dave Mustaine's technical, riff-obsessed thrash, ending with a self-titled final album.","",["Killing Is My Business... and Business Is Good!|1985","Peace Sells... but Who's Buying?|1986","So Far, So Good... So What!|1988","Rust in Peace|1990|Often called their best","Countdown to Extinction|1992","Youthanasia|1994","Cryptic Writings|1997","Risk|1999|Divisive rock turn","The World Needs a Hero|2001","The System Has Failed|2004","United Abominations|2007","Endgame|2009","Th1rt3en|2011","Super Collider|2013","Dystopia|2016","The Sick, the Dying... and the Dead!|2022","Megadeth|2026|Final album"]],
-  ["Anthrax","New York thrash with hardcore punk energy and a sense of humor.","",["Fistful of Metal|1984","Armed and Dangerous (EP)|1985||o","Spreading the Disease|1985","Among the Living|1987|The classic","I'm the Man (EP)|1987|Rap-metal novelty and live tracks|o","State of Euphoria|1988","Persistence of Time|1990","Sound of White Noise|1993","Stomp 442|1995","Volume 8: The Threat Is Real|1998","We've Come for You All|2003","Worship Music|2011","For All Kings|2016","Cursum Perficio|2026"]],
-  ["Kreator","German thrash at its most vicious, a direct bridge to death and black metal. Key albums count; the rest are optional.","",["Endless Pain|1985||o","Pleasure to Kill|1986|Extreme classic","Flag of Hate (EP)|1986||o","Terrible Certainty|1987","Extreme Aggression|1989","Coma of Souls|1990","Renewal|1992|Industrial detour|o","Cause for Conflict|1995||o","Outcast|1997||o","Endorama|1999|Gothic detour|o","Violent Revolution|2001|Return to thrash","Enemy of God|2005","Hordes of Chaos|2009||o","Phantom Antichrist|2012||o","Gods of Violence|2017||o","Hate Über Alles|2022||o","Krushers of the World|2026||o"]],
-  ["Sodom","German thrash with a raw, war-themed, punky edge. Key albums count; the rest are optional.","",["In the Sign of Evil (EP)|1984|Raw, proto-black","Obsessed by Cruelty|1986","Expurse of Sodomy (EP)|1987||o","Persecution Mania|1987","Agent Orange|1989|Their classic","Better Off Dead|1990||o","The Saw Is the Law (EP)|1991||o","Tapping the Vein|1992||o","Get What You Deserve|1994||o","Masquerade in Blood|1995||o","'Til Death Do Us Unite|1997||o","Code Red|1999||o","M-16|2001","Sodom|2006||o","In War and Pieces|2010||o","Epitome of Torture|2013||o","Sacred Warpath (EP)|2014||o","Decision Day|2016||o","Partisan (EP)|2018||o","Out of the Frontline Trench (EP)|2019||o","Genesis XIX|2020||o","The Arsonist|2025||o"]],
-  ["Testament","Bay Area thrash often named alongside the Big Four, with Alex Skolnick's melodic leads. Key albums count; the rest are optional.","",["The Legacy|1987","The New Order|1988","Practice What You Preach|1989","Souls of Black|1990||o","The Ritual|1992||o","Low|1994||o","Demonic|1997|Death-metal-leaning|o","The Gathering|1999|Heaviest","The Formation of Damnation|2008","Dark Roots of Earth|2012||o","Brotherhood of the Snake|2016||o","Titans of Creation|2020||o","Para Bellum|2025||o"]],
-  ["Exodus","Bay Area thrash pioneers; Bonded by Blood is a cornerstone of the genre. Key albums count; the rest are optional.","",["Bonded by Blood|1985|Thrash cornerstone","Pleasures of the Flesh|1987||o","Fabulous Disaster|1989","Impact Is Imminent|1990||o","Force of Habit|1992||o","Tempo of the Damned|2004|Comeback","Shovel Headed Kill Machine|2005||o","The Atrocity Exhibition... Exhibit A|2007||o","Exhibit B: The Human Condition|2010||o","Blood In, Blood Out|2014","Persona Non Grata|2021||o","Goliath|2026||o"]],
-  ["Pantera","The heavy era starts at Power Metal. The first three albums are glam metal and optional.","",["Metal Magic|1983|Glam era|o","Projects in the Jungle|1984|Glam era|o","I Am the Night|1985|Glam era|o","Power Metal|1988","Cowboys from Hell|1990","Vulgar Display of Power|1992","Far Beyond Driven|1994","The Great Southern Trendkill|1996","Reinventing the Steel|2000"]],
-  ["Sepultura", "Brazilian thrash that turned into groove and tribal metal. Key albums count; the rest are optional.", "", ["Bestial Devastation (EP)|1985||o", "Morbid Visions|1986||o", "Schizophrenia|1987|Thrash roots|o", "Beneath the Remains|1989", "Arise|1991", "Chaos A.D.|1993|The groove turn", "Roots|1996|Tribal, nu-metal-adjacent", "Against|1998|Derrick Green era begins|o", "Nation|2001||o", "Roorback|2003||o", "Dante XXI|2006||o", "A-Lex|2009||o", "Kairos|2011||o", "The Mediator Between Head and Hands Must Be the Heart|2013||o", "Machine Messiah|2017||o", "Quadra|2020||o", "The Cloud of Unknowing (EP)|2026||o"]],
-  ["Machine Head","Bay Area groove metal. Key albums count; the nu-metal era and Catharsis are optional.","",["Burn My Eyes|1994","The More Things Change...|1997","The Burning Red|1999||o","Supercharger|2001||o","Through the Ashes of Empires|2003","The Blackening|2007","Unto the Locust|2011","Bloodstone & Diamonds|2014","Catharsis|2018||o","Arrows in Words from the Sky (EP)|2021||o","Of Kingdom and Crown|2022","Unatoned|2025"]],
-  ["Gojira","Groove-heavy and atmospheric.","",["Terra Incognita|2001","The Link|2003","From Mars to Sirius|2005","The Way of All Flesh|2008","L'Enfant Sauvage|2012","Magma|2016","Fortitude|2021"]],
-  ["Orbit Culture","Modern Swedish melodic death and groove metal with huge Gojira-style riffs and cinematic atmosphere.","",["Orbit Culture (EP)|2013|Early, demo-like release|o","In Medias Res|2014","Rasen|2016","Redfog (EP)|2018","Nija|2020","Shaman (EP)|2021","Descent|2023","The Forgotten (EP)|2023","Death Above Life|2025"]],
-  ["DevilDriver","Relentless and groovy.","",["DevilDriver|2003","The Fury of Our Maker's Hand|2005","The Last Kind Words|2007","Pray for Villains|2009","Beast|2011","Winter Kills|2013","Trust No One|2016","Outlaws 'til the End: Vol. 1|2018","Dealing with Demons I|2020","Dealing with Demons Vol. II|2023","Strike and Kill|2026"]]
- ]}]},
- {title:"Phase 6: Progressive metal",groups:[{bands:[
-  ["Opeth","Death metal growls meet '70s prog and folk. The easiest way in from where you are.","",["Orchid|1995","Morningrise|1996","My Arms, Your Hearse|1998","Still Life|1999","Blackwater Park|2001|The classic starting point","Deliverance|2002","Damnation|2003|All clean vocals, soft and moody","Ghost Reveries|2005","Watershed|2008","Heritage|2011|Drops the growls for '70s prog rock","Pale Communion|2014","Sorceress|2016","In Cauda Venenum|2019","The Last Will and Testament|2024|Growls return"]],
-  ["Mastodon","Sludge metal that turns more progressive and melodic over time.","",["Lifesblood (EP)|2001","Remission|2002","Leviathan|2004|Moby-Dick concept album","Blood Mountain|2006","Crack the Skye|2009|Their prog high point","The Hunter|2011","Once More 'Round the Sun|2014","Emperor of Sand|2017","Cold Dark Place (EP)|2017","Hushed and Grim|2021","Marrow Deep|2026"]],
-  ["Tool","Hypnotic, brooding and rhythmically complex. Few albums, long songs.","",["Opiate (EP)|1992","Undertow|1993","Ænima|1996","Lateralus|2001","10,000 Days|2006","Fear Inoculum|2019"]],
-  ["Between the Buried and Me","Prog metalcore: breakdowns and growls next to jazz, lounge and wild genre jumps.","",["Between the Buried and Me|2002","The Silent Circus|2003","Alaska|2005","Colors|2007|One continuous piece, a fan favorite","The Great Misdirect|2009","The Parallax: Hypersleep Dialogues (EP)|2011","The Parallax II: Future Sequence|2012","Coma Ecliptic|2015","Automata I|2018","Automata II|2018","Colors II|2021","The Blue Nowhere|2025"]],
-  ["Periphery","Modern djent, straight out of the Meshuggah school, with big melodic choruses.","",["Periphery|2010","Icarus (EP)|2011|Mostly remixes and reworks","Periphery II: This Time It's Personal|2012","Clear (EP)|2014","Juggernaut: Alpha|2015|Two-part concept album","Juggernaut: Omega|2015","Periphery III: Select Difficulty|2016","Periphery IV: Hail Stan|2019","Periphery V: Djent Is Not a Genre|2023","A Pale White Dot|2026"]],
-  ["Animals as Leaders","Instrumental prog metal: Tosin Abasi's 8-string djent riffs mixed with jazz fusion. No vocals. Key albums count; the rest are optional.","",["Animals as Leaders|2009|The landmark debut","Weightless|2011||o","The Joy of Motion|2014|Their most acclaimed","The Madness of Many|2016||o","Parrhesia|2022||o"]],
-  ["Jinjer","Ukrainian progressive metalcore and groove: djent-style riffs, nu-metal bounce, and Tatiana Shmayluk switching between soulful cleans and brutal growls.","",["Objects in Mirror Are Closer Than They Appear (EP)|2009","Inhale, Do Not Breathe (EP)|2012","Cloud Factory|2014","King of Everything|2016","Micro (EP)|2019","Macro|2019","Wallflowers|2021","Duél|2025"]],
-  ["Dream Theater","The classic prog metal band: virtuoso, technical and epic. Key albums count; the rest are optional.","",["When Dream and Day Unite|1989||o","Images and Words|1992|The genre-defining one","Awake|1994","A Change of Seasons (EP)|1995|23-minute title track","Falling into Infinity|1997||o","Metropolis Pt. 2: Scenes from a Memory|1999|Concept album, a fan favorite","Six Degrees of Inner Turbulence|2002","Train of Thought|2003|Their heaviest","Octavarium|2005","Systematic Chaos|2007||o","Black Clouds & Silver Linings|2009||o","A Dramatic Turn of Events|2011||o","Dream Theater|2013||o","The Astonishing|2016|Two-hour rock opera|o","Distance over Time|2019||o","A View from the Top of the World|2021||o","Parasomnia|2025"]]
- ]}]},
- {title:"Phase 7: Other branches sampler",groups:[{name:"Doom, sludge and stoner",bands:[
-  ["Candlemass","Sampler: Epic doom: slow, mournful and operatic.","",["Epicus Doomicus Metallicus|1986"]],
-  ["Electric Wizard","Sampler: Fuzzy, drugged-out stoner doom.","",["Dopethrone|2000"]],
-  ["Kyuss","Sampler: Desert stoner rock: big, warm, fuzzy grooves.","",["Welcome to Sky Valley|1994"]],
-  ["Neurosis","Sampler: Sludge that became post-metal: heavy, tribal and apocalyptic.","",["Through Silver in Blood|1996"]]
- ]},{name:"Post-metal",bands:[
-  ["Cult of Luna","Sampler: Long, slow-building waves of heaviness and atmosphere.","",["Somewhere Along the Highway|2006"]]
- ]},{name:"Grindcore and mathcore",bands:[
-  ["Napalm Death","Sampler: The band that invented grindcore: blasts and very short songs.","",["Scum|1987"]],
-  ["The Dillinger Escape Plan","Sampler: Mathcore at its most technical and unhinged.","",["Calculating Infinity|1999"]]
- ]},{name:"Industrial metal",bands:[
-  ["Ministry","Sampler: Industrial metal pioneers: machine rhythms plus thrash.","",["Psalm 69|1992"]],
-  ["Fear Factory","Sampler: Mechanical, precise industrial groove with clean choruses.","",["Demanufacture|1995"]]
- ]},{name:"Power and symphonic metal",bands:[
-  ["Helloween","Sampler: The blueprint for European power metal.","",["Keeper of the Seven Keys: Part I|1987"]],
-  ["Blind Guardian","Sampler: Epic power metal concept album based on Tolkien.","",["Nightfall in Middle-Earth|1998"]],
-  ["Nightwish","Sampler: Symphonic metal with operatic vocals.","",["Oceanborn|1998"]]
- ]},{name:"Hardcore",bands:[
-  ["Hatebreed","Sampler: Metallic hardcore, all mosh riffs and chant-along choruses.","",["Satisfaction Is the Death of Desire|1997"]],
-  ["Knocked Loose","Sampler: Modern hardcore at its heaviest.","",["A Different Shade of Blue|2019"]]
- ]}]}
-];
+/* artists.txt: settings, "# Section" and "## Group" headings, and one artist per line. */
+function parseArtists(text){
+  const settings={},sections=[],seen=new Set();let group=null;
+  const open=(title,name)=>{if(title!==null||!sections.length)sections.push({title:title||"",groups:[]});
+    group={name,artists:[]};sections[sections.length-1].groups.push(group);};
+  for(const raw of linesOf(text)){
+    let line=raw.trim();if(!line)continue;
+    const h=/^(#+)\s*(.*)$/.exec(line);
+    if(h){if(h[1].length===1)open(h[2],"");else open(null,h[2]);continue;}
+    const s=SETTING.exec(line);
+    if(s){settings[s[1].toLowerCase()]=s[2];continue;}
+    line=line.replace(LINK,"");
+    if(seen.has(norm(line)))continue;
+    seen.add(norm(line));if(!group)open("","");group.artists.push(line);
+  }
+  return {settings,sections};
+}
 
-const slug=s=>s.toLowerCase().normalize("NFKD").replace(/[^\w]+/g,"-").replace(/^-|-$/g,"");
-const BANDS=[];
-PHASES.forEach((p,pi)=>p.groups.forEach(g=>{g.list=g.bands.map(([name,note,tag,al])=>{
-  const id=slug(name);const albums=al.map(s=>{const [t,y,n,o]=s.split("|");return {t,y,n,opt:o==="o",key:id+":"+slug(t)+"-"+(y||"x")}});
-  const b={name,note,tag,id,albums,req:albums.filter(x=>!x.opt),phase:pi};BANDS.push(b);return b;})}));
-const TOTAL=BANDS.reduce((a,b)=>a+b.req.length,0);
+/* albums.txt: an artist's name at the start of a line, then that artist's indented lines. */
+function parseAlbums(text){
+  const blocks=new Map();let cur=null;
+  for(const raw of linesOf(text)){
+    const line=raw.trim();if(!line)continue;
+    if(!/^\s/.test(raw)){
+      cur=null;if(line.startsWith("#"))continue;
+      cur={note:"",sample:false,finished:false,albums:[]};
+      if(!blocks.has(norm(line)))blocks.set(norm(line),cur);    /* a name with two blocks counts with the first */
+      continue;}
+    if(!cur)continue;
+    let album=line;
+    if(line.startsWith("\\"))album=line.slice(1);          /* an album whatever it looks like: \#1 Record | 1972 */
+    else{
+      if(line.startsWith("#"))continue;
+      if(/^finished$/i.test(line)){cur.finished=true;continue;}
+      if(/^sample first$/i.test(line)){cur.sample=true;continue;}
+      const note=/^note\s*:\s*(.*)$/i.exec(line);
+      if(note){cur.note=note[1];continue;}
+    }
+    /* Title | year or date | optional | note. Only the title is needed, and a note may hold more bars. */
+    const f=album.split("|").map(x=>x.trim()),rest=f.slice(1).filter(Boolean);
+    if(!f[0])continue;
+    const date=DATE.test(rest[0]||"")?rest.shift():"";
+    cur.albums.push({t:f[0],date,opt:rest.some(x=>/^optional$/i.test(x)),n:rest.filter(x=>!/^optional$/i.test(x)).join(" | ")});
+  }
+  return blocks;
+}
 
-let done={};
+/* A date is a year, a year and month, or a full day, or empty. An album whose date lies after today is not out yet. */
+const isFuture=(date,today)=>date>today.slice(0,date.length);
+
+/* The two files joined: every artist of artists.txt, with its block from albums.txt if it has one.
+   An album's key is what a tick is saved under, so it must stay the same from one visit to the next.
+   Two lines of one artist with the same title and year, an album and its EP, get a tick each. */
+function buildPage(artistsText,albumsText,today){
+  const {settings,sections}=parseArtists(artistsText),blocks=parseAlbums(albumsText),artists=[];
+  for(const sec of sections)for(const g of sec.groups)g.list=g.artists.map(name=>{
+    const b=blocks.get(norm(name)),id=slug(name);
+    const used={};
+    const all=(b?b.albums:[]).map(a=>{
+      let key=id+":"+slug(a.t)+"-"+(a.date.slice(0,4)||"x");
+      used[key]=(used[key]||0)+1;if(used[key]>1)key+="-"+used[key];
+      return {t:a.t,y:a.date.slice(0,4),date:a.date,n:a.n,opt:a.opt,key};});
+    const albums=all.filter(a=>!isFuture(a.date,today));
+    const artist={name,id,listed:!!b,note:b?b.note:"",sample:!!b&&b.sample,finished:!!b&&b.finished,albums,
+      upcoming:all.filter(a=>isFuture(a.date,today)),req:albums.filter(a=>!a.opt)};
+    artists.push(artist);return artist;});
+  return {settings,sections,artists};
+}
+
+/* A tick is saved under the album's artist, title and year. A tick that no longer fits is carried over
+   to the one album it can mean: the one spelled the same apart from accents and punctuation (the name
+   was respelled), or else the one of that artist with that title (its year was corrected). */
+function carryOver(done,artists){
+  const keys=new Set(),byTitle=new Map(),bySpelling=new Map();
+  const title=k=>k.replace(/-[^-]*$/,""),spelling=k=>k.normalize("NFKD").replace(/[^\p{L}\p{N}:]/gu,"");
+  const note=(map,k,key)=>map.set(k,map.has(k)?null:key);
+  for(const a of artists)for(const x of a.albums){keys.add(x.key);note(byTitle,title(x.key),x.key);note(bySpelling,spelling(x.key),x.key);}
+  for(const k of Object.keys(done)){
+    const to=keys.has(k)?null:bySpelling.get(spelling(k))||byTitle.get(title(k));
+    if(to){done[to]=true;delete done[k];}
+  }
+  return done;
+}
+/* ---- End of the part the tests run. ---- */
+if(typeof module!=="undefined")module.exports={parseArtists,parseAlbums,buildPage,carryOver,isFuture,norm,slug};
+
+if(typeof document!=="undefined"){
+let page=null,done={};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const when=d=>{const [y,m,day]=d.split("-"),month=MONTHS[m-1];return month&&day?`out ${month} ${+day}, ${y}`:month?`out in ${month} ${y}`:`out in ${y}`;};
+const nameOnly=a=>a.finished&&!a.albums.length;      /* finished before the checklist: shown as a name */
+const isDone=a=>nameOnly(a)||(a.albums.length>0&&a.req.every(x=>done[x.key]));
 
 function render(){
   const openIds=new Set([...document.querySelectorAll("details.band[open]")].map(d=>d.dataset.id));
   const first=!document.querySelector("details.band");
-  let html=`<section class="phase"><h2><span>Finished before this list</span><span>${DONE_BANDS.length} bands</span></h2><div class="donegrid">${DONE_BANDS.map(n=>`<span>${esc(n)}</span>`).join("")}</div></section>`;
-  const nxt=nextUp();
-  PHASES.forEach(p=>{
-    const pb=p.groups.flatMap(g=>g.list);const pt=pb.reduce((a,b)=>a+b.req.length,0);const pd=pb.reduce((a,b)=>a+b.req.filter(x=>done[x.key]).length,0);
-    html+=`<section class="phase"><h2><span>${esc(p.title)}</span><span>${pd}/${pt}</span></h2>`;
-    p.groups.forEach(g=>{
+  const nxt=nextUp();let html="";
+  page.sections.forEach(sec=>{
+    const sa=sec.groups.flatMap(g=>g.list);
+    const st=sa.reduce((n,a)=>n+a.req.length,0),sd=sa.reduce((n,a)=>n+a.req.filter(x=>done[x.key]).length,0);
+    const tally=sa.length&&sa.every(nameOnly)?`${sa.length} artist${sa.length===1?"":"s"}`:`${sd}/${st}`;
+    html+=`<section class="phase">`+(sec.title||page.sections.length>1?`<h2><span>${esc(sec.title)}</span><span>${tally}</span></h2>`:"");
+    sec.groups.forEach(g=>{
       if(g.name)html+=`<div class="group">${esc(g.name)}</div>`;
-      g.list.forEach(b=>{
-        const n=b.req.filter(x=>done[x.key]).length;const complete=n===b.req.length;const ot=b.albums.length-b.req.length;const on=b.albums.filter(x=>x.opt&&done[x.key]).length;
-        const isOpen=openIds.has(b.id)||(first&&nxt&&nxt.b===b);
-        const chip=b.tag==="try"?`<span class="chip try">Sample first</span>`:(nxt&&nxt.b===b?`<span class="chip now">Now</span>`:"");
-        html+=`<details class="band${complete?" complete":""}" data-id="${b.id}"${isOpen?" open":""}><summary><span class="bname">${esc(b.name)}${chip}</span><span class="count">${n}/${b.req.length}${ot?` <span class="optc">+ ${on}/${ot} optional</span>`:""}</span><span class="bnote">${esc(b.note)}</span></summary><ol class="albums">`;
-        b.albums.forEach(a=>{const c=!!done[a.key];const fid="c-"+a.key.replace(/[^\w-]/g,"_");
-          html+=`<li class="${c?"done":""}${a.opt?" opt":""}"><input type="checkbox" id="${fid}" data-key="${esc(a.key)}"${c?" checked":""}><span class="at"><label for="${fid}">${esc(a.t)}<span class="yr">${esc(a.y||"")}</span>${a.opt?`<span class="chip try">Optional</span>`:""}</label>${a.n?`<span class="an">${esc(a.n)}</span>`:""}</span></li>`;});
+      g.list.filter(a=>!nameOnly(a)).forEach(a=>{
+        if(!a.albums.length){
+          html+=`<div class="band pending"><span class="bname">${esc(a.name)}</span><span class="count">${a.listed?"No albums listed yet.":"No albums yet. ./run.sh adds them."}</span></div>`;return;}
+        const n=a.req.filter(x=>done[x.key]).length,complete=n===a.req.length,ot=a.albums.length-a.req.length,on=a.albums.filter(x=>x.opt&&done[x.key]).length;
+        const isOpen=openIds.has(a.id)||(first&&nxt&&nxt.a===a);
+        const chip=a.sample?`<span class="chip try">Sample first</span>`:(nxt&&nxt.a===a?`<span class="chip now">Now</span>`:"");
+        html+=`<details class="band${complete?" complete":""}" data-id="${a.id}"${isOpen?" open":""}><summary><span class="bname">${esc(a.name)}${chip}</span><span class="count">${n}/${a.req.length}${ot?` <span class="optc">+ ${on}/${ot} optional</span>`:""}</span><span class="bnote">${esc(a.note)}</span></summary><ol class="albums">`;
+        a.albums.forEach(x=>{const c=!!done[x.key];const fid="c-"+x.key.replace(/[^\w-]/g,"_");
+          html+=`<li class="${c?"done":""}${x.opt?" opt":""}"><input type="checkbox" id="${fid}" data-key="${esc(x.key)}"${c?" checked":""}><span class="at"><label for="${fid}">${esc(x.t)}<span class="yr">${esc(x.y||"")}</span>${x.opt?`<span class="chip try">Optional</span>`:""}</label>${x.n?`<span class="an">${esc(x.n)}</span>`:""}</span></li>`;});
         html+=`</ol></details>`;
       });
+      const names=g.list.filter(nameOnly);
+      if(names.length)html+=`<div class="donegrid">${names.map(a=>`<span>${esc(a.name)}</span>`).join("")}</div>`;
     });
     html+=`</section>`;
   });
   $("main").innerHTML=html;
-  const cnt=BANDS.reduce((a,b)=>a+b.req.filter(x=>done[x.key]).length,0);
-  const fb=BANDS.filter(b=>b.req.every(x=>done[x.key])).length;
-  $("st-albums").textContent=cnt;$("st-total").textContent=TOTAL;$("st-bands").textContent=DONE_BANDS.length+fb;
-  $("bar").style.width=(TOTAL?cnt/TOTAL*100:0)+"%";
-  if(nxt){$("next-what").textContent=nxt.a.t+(nxt.a.y?" ("+nxt.a.y+")":"");$("next-who").textContent=nxt.b.name;}
-  else{$("next-what").textContent="Everything on the list is done";$("next-who").textContent="";}
+  const total=page.artists.reduce((n,a)=>n+a.req.length,0),cnt=page.artists.reduce((n,a)=>n+a.req.filter(x=>done[x.key]).length,0);
+  $("st-albums").textContent=cnt;$("st-total").textContent=total;
+  $("st-artists").textContent=page.artists.filter(isDone).length;
+  $("bar").style.width=(total?cnt/total*100:0)+"%";
+  if(nxt){$("next-what").textContent=nxt.x.t+(nxt.x.y?" ("+nxt.x.y+")":"");$("next-who").textContent=nxt.a.name;}
+  else{$("next-what").textContent=total?"Everything on the list is done":"No albums on the list yet";$("next-who").textContent="";}
 }
-function nextUp(){for(const b of BANDS){if(b.tag==="try")continue;for(const a of b.req){if(!done[a.key])return {b,a};}}return null;}
+function nextUp(){for(const a of page.artists){if(a.sample)continue;for(const x of a.req){if(!done[x.key])return {a,x};}}return null;}
 
-/* storage: db when available, browser storage as a fallback */
-let db=null,ref=null,writing=Promise.resolve(),timer=null;
-function local(save){try{if(save)localStorage.setItem("hrq-done",JSON.stringify(done));else return JSON.parse(localStorage.getItem("hrq-done")||"{}");}catch(e){return {};}}
-function queueSave(){
-  local(true);
-  if(!ref){$("sync").textContent="Saved on this device";return;}
-  $("sync").textContent="Saving";
-  clearTimeout(timer);
-  timer=setTimeout(()=>{const body={done:{...done},updatedAt:new Date().toISOString()};
-    writing=writing.then(()=>ref.set(body)).then(()=>{$("sync").textContent="Synced";}).catch(e=>{$("sync").textContent=e&&e.code==="invalid_argument"?"Read only":"Not synced, saved on this device";});},500);
-}
+/* Ticks are saved in this browser, apart for each copy of the page. A browser that has none
+   starts from progress.json, a saved copy that sits beside the page. */
+const WHERE=location.pathname.replace(/index\.html$/,"");      /* one page, with or without index.html */
+const KEY="album-progress:"+WHERE,HIDE="album-hide-finished:"+WHERE;
+const store={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}}};
+const stored=k=>{try{const d=JSON.parse(store.get(k)||"null");return d&&typeof d==="object"?d:null;}catch(e){return null;}};
+const save=()=>{store.set(KEY,JSON.stringify(done));$("sync").textContent="Saved on this device";};
 document.addEventListener("change",e=>{
   const t=e.target;
-  if(t.id==="hide-done"){document.body.classList.toggle("hide-done",t.checked);try{localStorage.setItem("hrq-hide",t.checked?"1":"")}catch(_){};return;}
-  if(t.dataset&&t.dataset.key){if(t.checked)done[t.dataset.key]=true;else delete done[t.dataset.key];render();queueSave();}
+  if(t.id==="hide-done"){document.body.classList.toggle("hide-done",t.checked);store.set(HIDE,t.checked?"1":"0");return;}
+  if(page&&t.dataset&&t.dataset.key){if(t.checked)done[t.dataset.key]=true;else delete done[t.dataset.key];render();save();}
 });
-try{if(localStorage.getItem("hrq-hide")){$("hide-done").checked=true;document.body.classList.add("hide-done");}}catch(_){}
-done=local(false)||{};if(!Object.keys(done).length){done={...EMBEDDED_DONE};local(true);}render();$("sync").textContent="Saved on this device";
+$("exp").addEventListener("click",()=>{const b=new Blob([JSON.stringify({done,exportedAt:new Date().toISOString()},null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
+$("imp").addEventListener("change",e=>{e.stopPropagation();const f=e.target.files&&e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!page||!d||!d.done||typeof d.done!=="object")throw 0;done=carryOver({...d.done},page.artists);render();save();}).catch(()=>alert("That file isn't a progress export."));e.target.value="";},true);
 
+const fetchText=async(name,optional)=>{const r=await fetch(name+"?t="+Date.now(),{cache:"no-store"});
+  if(!r.ok){if(optional)return "";throw new Error(name);}return r.text();};
 (async()=>{
-  try{db=window.claude&&await window.claude.use("db");}catch(_){db=null;}
-  if(!db){$("sync").textContent="Saved on this device";return;}
-  ref=db.doc("progress/main");$("sync").textContent="Synced";
-  ref.onSnapshot(s=>{
-    if(s.metadata&&s.metadata.hasPendingWrites)return;
-    const d=s.exists?s.data():null;
-    if(d&&d.done&&typeof d.done==="object"){done={...d.done};local(true);render();}
-  },()=>{$("sync").textContent="Not synced, saved on this device";ref=null;});
+  let artists,albums,saved=null;
+  try{
+    [artists,albums]=await Promise.all([fetchText("artists.txt"),fetchText("albums.txt",true)]);
+    try{const d=JSON.parse(await fetchText("progress.json",true)||"null");if(d&&d.done&&typeof d.done==="object")saved=d.done;}catch(e){}
+  }catch(e){
+    $("next").hidden=true;
+    $("main").innerHTML=`<p class="notice">This page reads <code>artists.txt</code> and <code>albums.txt</code> from the folder it sits in, and it could not read them. A browser blocks that when the page is opened straight from a file. Run <code>./run.sh --preview</code> to open it on your computer, or open the published page.</p>`;
+    return;
+  }
+  const d=new Date(),today=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  page=buildPage(artists,albums,today);
+  const title=page.settings["page title"]||page.settings.playlist||"Album checklist";
+  document.title=title;$("title").textContent=title;
+  if(page.settings["page note"]){$("footer").textContent=page.settings["page note"];$("footer").hidden=false;}
+  const soon=page.artists.flatMap(a=>a.upcoming.map(x=>({a,x}))).sort((p,q)=>p.x.date<q.x.date?-1:1);
+  if(soon.length){$("cal").innerHTML="On the calendar: "+soon.map(({a,x})=>`<b>${esc(a.name)}, <i>${esc(x.t)}</i></b> ${when(x.date)}`).join("; ");$("cal").hidden=false;}
+  /* This browser's ticks; else the ticks an earlier version of this page saved here under its
+     own name; else the saved copy. A browser that has opened the page and ticked nothing has none. */
+  const ticked=d=>d&&Object.keys(d).length?d:null;
+  done=carryOver(ticked(stored(KEY))||ticked(stored("hrq-done"))||{...(saved||{})},page.artists);
+  store.set(KEY,JSON.stringify(done));
+  const hide=store.get(HIDE);
+  if(hide==="1"||(hide===null&&store.get("hrq-hide"))){$("hide-done").checked=true;document.body.classList.add("hide-done");}
+  $("sync").textContent="Saved on this device";
+  render();
 })();
-
-document.getElementById("exp").addEventListener("click",()=>{const b=new Blob([JSON.stringify({done,exportedAt:new Date().toISOString()},null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="heavy-rotation-progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
-document.getElementById("imp").addEventListener("change",e=>{e.stopPropagation();const f=e.target.files&&e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(d&&d.done&&typeof d.done==="object"){done={...d.done};render();queueSave();}}).catch(()=>alert("That file isn't a progress export."));e.target.value="";},true);
+}
 </script>
 
 </body></html>

@@ -3,7 +3,7 @@ in plain Python objects inside the test process.
 
 It follows Spotify's documented behaviour: Liked Songs come back newest first, at most
 50 per page, each with the time it was liked; a playlist write takes at most 100 songs;
-every playlist edit changes the playlist's snapshot ID; and deleting a playlist only
+every playlist edit, a rename included, changes the playlist's snapshot ID; and deleting a playlist only
 removes it from the library, so it can still be reached by its ID.
 """
 
@@ -115,7 +115,15 @@ class FakeSpotify:
 
     def current_user_playlist_create(self, name, public=True, description=""):
         self._request("POST", "me/playlists")
-        return {"id": self.add_playlist(name, public=public)}
+        pid = self.add_playlist(name, public=public)
+        self.playlists[pid]["description"] = description
+        return {"id": pid}
+
+    def playlist_change_details(self, playlist_id, name=None):
+        self._request("PUT", f"playlists/{playlist_id}")
+        pl = self._existing(playlist_id)
+        pl["name"] = name
+        self._touch(pl)                    # a rename changes the snapshot, like any other edit
 
     # ----- helpers -----
 

@@ -1,0 +1,1309 @@
+# The albums the page shows for each artist. ./run.sh drafts a block here for every
+# artist in artists.txt that has none, once. The blocks are yours to edit: add a line
+# for a missing album, delete a line to drop one, add "| optional", fix a year, add a
+# note. A run only ever adds lines, and an album you deleted is not added again.
+#
+#   Artist name, written as in artists.txt
+#     note: a line about the artist
+#     Album title | year | optional | a note about the album
+#
+# Two more lines an artist can have: "finished" shows the artist as done without an
+# album list, and "sample first" keeps the artist out of "Up next". A title that would
+# read as one of these lines, or that starts with #, takes a \ in front: \#1 Record | 1972
+
+Whitechapel
+  finished
+
+Chelsea Grin
+  finished
+
+Slaughter to Prevail
+  finished
+
+Suicide Silence
+  finished
+
+Fit for an Autopsy
+  finished
+
+Lorna Shore
+  finished
+
+Thy Art Is Murder
+  finished
+
+Signs of the Swarm
+  finished
+
+Ingested
+  finished
+
+Shadow of Intent
+  finished
+
+Bodysnatcher
+  finished
+
+AngelMaker
+  finished
+
+Carcosa
+  finished
+
+All Shall Perish
+  finished
+
+Despised Icon
+  finished
+
+Carnifex
+  finished
+
+Emmure
+  finished
+
+Ov Sulfur
+  finished
+
+Worm Shepherd
+  finished
+
+Lamb of God
+  finished
+
+Slipknot
+  finished
+
+Miss May I
+  finished
+
+Kublai Khan TX
+  finished
+
+Trivium
+  finished
+
+Job for a Cowboy
+  note: Deathcore classic first, then a turn into technical and progressive death metal.
+  Doom (EP) | 2005
+  Genesis | 2007
+  Ruination | 2009
+  Gloom (EP) | 2011
+  Demonocracy | 2012
+  Sun Eater | 2014
+  Moon Healer | 2024
+
+Gatecreeper
+  note: Old-school death metal built on huge, groovy riffs.
+  Gatecreeper (EP) | 2014 | optional
+  Sonoran Depravation | 2016
+  Sweltering Madness (EP) | 2017 | optional
+  Deserted | 2019
+  An Unexpected Reality (EP) | 2021 | optional | Surprise EP, well reviewed
+  Dark Superstition | 2024
+
+Behemoth
+  note: The essential blackened death metal band.
+  And the Forests Dream Eternally (EP) | 1994 | optional
+  Sventevith (Storming Near the Baltic) | 1995 | Raw early black metal
+  Grom | 1996
+  Bewitching the Pomerania (EP) | 1997 | optional
+  Pandemonic Incantations | 1998
+  Satanica | 1999
+  Thelema.6 | 2000 | Blackened death sound takes shape
+  Zos Kia Cultus (Here and Beyond) | 2002
+  Demigod | 2004
+  The Apostasy | 2007
+  Evangelion | 2009
+  The Satanist | 2014
+  I Loved You at Your Darkest | 2018
+  Opvs Contra Natvram | 2022
+  The Shit ov God | 2025
+  I, Scvlptor | 2026
+
+Meshuggah
+  note: Detour: polyrhythmic riffs over a steady 4/4, the blueprint for djent and a big influence on modern deathcore.
+  Psykisk Testbild (EP) | 1989 | optional | Debut EP
+  Contradictions Collapse | 1991 | Thrash-based early sound
+  None (EP) | 1994 | optional | Bonus tracks on the Contradictions Collapse reissue
+  Destroy Erase Improve | 1995
+  Chaosphere | 1998
+  Nothing | 2002
+  I (EP) | 2004 | optional | One 21-minute track
+  Catch Thirtythree | 2005 | One continuous piece
+  obZen | 2008 | Has "Bleed"
+  Koloss | 2012
+  The Violent Sleep of Reason | 2016
+  Immutable | 2022
+
+After the Burial
+  note: Detour: Meshuggah-inspired progressive metalcore and djent with deathcore heaviness.
+  Forging a Future Self | 2006
+  Rareform | 2008 | Reissued in 2009 with new vocals
+  In Dreams | 2010
+  Wolves Within | 2013
+  This Life Is All We Have | 2013 | optional | Re-recording of Forging a Future Self songs
+  Dig Deep | 2016
+  Evergreen | 2019
+  Embrace the Infinity (EP) | 2023
+
+Enterprise Earth
+  note: Detour: heavy, technical deathcore built on big grooves.
+  23 (EP) | 2014 | optional
+  Patient 0 | 2015
+  Embodiment | 2017
+  Luciferous | 2019
+  Foundation of Bones (EP) | 2020 | optional
+  The Chosen | 2022
+  Death: An Anthology | 2024
+  Descent into Madness (EP) | 2025
+
+Carnation
+  note: Old-school death metal that adds groove, melodic leads and some clean vocals later on.
+  Cemetery of the Insane (EP) | 2015 | optional
+  Chapel of Abhorrence | 2018
+  Where Death Lies | 2020
+  Cursed Mortality | 2023
+  Symphony in Flesh | 2026
+
+Death
+  note: The foundation of the genre, more technical and melodic with each album.
+  Scream Bloody Gore | 1987
+  Leprosy | 1988
+  Spiritual Healing | 1990
+  Human | 1991
+  Individual Thought Patterns | 1993
+  Symbolic | 1995
+  The Sound of Perseverance | 1998
+
+Mental Cruelty
+  note: German blackened, symphonic deathcore.
+  Pereat Mundus (EP) | 2016
+  Purgatorium | 2018
+  Inferis | 2019
+  A Hill to Die Upøn | 2021 | Blackened, symphonic shift
+  Zwielicht | 2023
+  Echoes of a Forlorn Land | 2026
+
+Possessed
+  note: Bay Area band often credited with the first death metal album; their song "Death Metal" may have named the genre.
+  Seven Churches | 1985 | Often called the first death metal album
+  Beyond the Gates | 1986
+  The Eyes of Horror (EP) | 1987
+  Revelations of Oblivion | 2019
+
+Cannibal Corpse
+  note: The best-known death metal band. Corpsegrinder joins on Vile.
+  Eaten Back to Life | 1990
+  Butchered at Birth | 1991
+  Tomb of the Mutilated | 1992
+  The Bleeding | 1994
+  Vile | 1996
+  Gallery of Suicide | 1998
+  Bloodthirst | 1999
+  Gore Obsessed | 2002
+  The Wretched Spawn | 2004
+  Kill | 2006
+  Evisceration Plague | 2009
+  Torture | 2012
+  A Skeletal Domain | 2014
+  Red Before Black | 2017
+  Violence Unimagined | 2021
+  Chaos Horrific | 2023
+
+Bolt Thrower
+  note: Groove-heavy war metal.
+  In Battle There Is No Law | 1988
+  Realm of Chaos: Slaves to Darkness | 1989
+  War Master | 1991
+  The IVth Crusade | 1992
+  Spearhead (EP) | 1992 | optional
+  ...For Victory | 1994
+  Mercenary | 1998
+  Honour – Valour – Pride | 2001
+  Those Once Loyal | 2005
+
+Obituary
+  note: Florida death metal at its slowest and sludgiest, with John Tardy's famous roar. Key albums count; the rest are optional.
+  Slowly We Rot | 1989
+  Cause of Death | 1990 | The classic
+  The End Complete | 1992
+  Don't Care (EP) | 1994 | optional
+  World Demise | 1994 | optional
+  Back from the Dead | 1997 | optional
+  Frozen in Time | 2005 | optional
+  Xecutioner's Return | 2007 | optional
+  Left to Die (EP) | 2008 | optional
+  Darkest Day | 2009 | optional
+  Inked in Blood | 2014 | optional
+  Ten Thousand Ways to Die (EP) | 2016 | optional
+  Obituary | 2017 | optional
+  Dying of Everything | 2023 | optional | Strong recent album
+
+Deicide
+  note: Florida death metal at its most blasphemous: fast, tight riffing and Glen Benton's layered high-and-low vocals.
+  Deicide | 1990 | Debut classic
+  Legion | 1992 | Often called their best
+  Once upon the Cross | 1995
+  Serpents of the Light | 1997
+  Insineratehymn | 2000
+  In Torment in Hell | 2001
+  Scars of the Crucifix | 2004
+  The Stench of Redemption | 2006
+  Till Death Do Us Part | 2008
+  To Hell with God | 2011
+  In the Minds of Evil | 2013
+  Overtures of Blasphemy | 2018
+  Banished by Sin | 2024
+
+Entombed
+  note: The Swedish 'buzzsaw' guitar sound, then the birth of death 'n' roll. Key albums count; the rest are optional.
+  Left Hand Path | 1990 | Defined Swedish death metal
+  Clandestine | 1991
+  Crawl (EP) | 1991 | optional
+  Stranger Aeons (EP) | 1992 | optional
+  Wolverine Blues | 1993 | Death 'n' roll
+  Hollowman (EP) | 1993 | optional
+  Wreckage (EP) | 1997 | optional
+  DCLXVI: To Ride, Shoot Straight and Speak the Truth | 1997 | optional
+  Same Difference | 1998 | optional
+  Uprising | 2000 | optional
+  Morning Star | 2001 | optional
+  Inferno | 2003 | optional
+  When in Sodom (EP) | 2006 | optional
+  Serpent Saints: The Ten Amendments | 2007 | optional
+
+Bloodbath
+  note: Swedish supergroup with members of Opeth and Katatonia, reviving the old-school Entombed-style buzzsaw sound.
+  Breeding Death (EP) | 2000
+  Resurrection Through Carnage | 2002
+  Nightmares Made Flesh | 2004
+  Unblessing the Purity (EP) | 2008
+  The Fathomless Mastery | 2008
+  Grand Morbid Funeral | 2014
+  The Arrow of Satan Is Drawn | 2018
+  Survival of the Sickest | 2022
+
+Morbid Angel
+  note: A defining classic of the genre. Key albums count; the rest are optional.
+  Altars of Madness | 1989
+  Abominations of Desolation | 1991 | optional | Shelved 1986 debut, released 1991
+  Blessed Are the Sick | 1991
+  Covenant | 1993
+  Domination | 1995
+  Formulas Fatal to the Flesh | 1998
+  Gateways to Annihilation | 2000
+  Heretic | 2003 | optional
+  Illud Divinum Insanus | 2011 | optional
+  Kingdoms Disdained | 2017
+
+Suffocation
+  note: Brutal, technical death metal. The breakdown is basically their invention, and deathcore owes them a lot. Key albums count; the rest are optional.
+  Human Waste (EP) | 1991 | optional
+  Effigy of the Forgotten | 1991 | The blueprint
+  Breeding the Spawn | 1993
+  Pierced from Within | 1995
+  Despise the Sun (EP) | 1998 | optional
+  Souls to Deny | 2004
+  Suffocation | 2006 | optional
+  Blood Oath | 2009 | optional
+  Pinnacle of Bedlam | 2013 | optional
+  ...Of the Dark Light | 2017 | optional
+  Hymns from the Apocrypha | 2023 | optional
+
+Cryptopsy
+  note: Montreal technical and brutal death metal: chaotic riffs, extreme vocals and Flo Mounier's famously fast drumming.
+  Blasphemy Made Flesh | 1994
+  None So Vile | 1996 | The landmark
+  Whisper Supremacy | 1998
+  ...And Then You'll Beg | 2000
+  Once Was Not | 2005
+  The Unspoken King | 2008 | Divisive deathcore detour
+  Cryptopsy | 2012
+  The Book of Suffering: Tome I (EP) | 2015
+  The Book of Suffering: Tome II (EP) | 2018
+  As Gomorrah Burns | 2023
+  An Insatiable Violence | 2025
+
+Dying Fetus
+  note: Groovy, brutal, and a big influence on deathcore.
+  Purification Through Violence | 1996
+  Killing on Adrenaline | 1998
+  Destroy the Opposition | 2000
+  Grotesque Impalement (EP) | 2000 | optional
+  Stop at Nothing | 2003
+  War of Attrition | 2007
+  Descend into Depravity | 2009
+  Reign Supreme | 2012
+  Wrong One to Fuck With | 2017
+  Make Them Beg for Death | 2023
+
+Fulci
+  note: Modern Italian death metal built around Lucio Fulci's gore films: groovy, slam-leaning riffs and horror-movie samples.
+  Opening the Hell Gates | 2015
+  Tropical Sun | 2019
+  Exhumed Information | 2021
+  Duck Face Killings | 2024
+
+Carcass
+  note: UK grindcore pioneers who invented goregrind, then made Heartwork, a melodic death metal landmark. Key albums count; the rest are optional.
+  Reek of Putrefaction | 1988 | optional | Raw goregrind
+  Symphonies of Sickness | 1989
+  Necroticism – Descanting the Insalubrious | 1991
+  Tools of the Trade (EP) | 1992 | optional
+  Heartwork | 1993 | Melodic death metal landmark
+  The Heartwork EP | 1993 | optional
+  Swansong | 1996 | optional
+  Surgical Steel | 2013 | Reunion album
+  Surgical Remission/Surplus Steel (EP) | 2014 | optional
+  Despicable (EP) | 2020 | optional
+  Torn Arteries | 2021 | optional
+
+At the Gates
+  note: Gothenburg melodic death metal. Slaughter of the Soul shaped a generation of metalcore. Key albums count; the rest are optional.
+  Gardens of Grief (EP) | 1991 | optional
+  The Red in the Sky Is Ours | 1992 | optional
+  With Fear I Kiss the Burning Darkness | 1993 | optional
+  Terminal Spirit Disease | 1994
+  Slaughter of the Soul | 1995 | The essential one
+  At War with Reality | 2014 | Reunion album
+  To Drink from the Night Itself | 2018 | optional
+  The Mirror Black (EP) | 2019 | optional
+  With the Pantheons Blind (EP) | 2019 | optional
+  The Nightmare of Being | 2021 | optional | More experimental
+  The Ghost of a Future Dead | 2026 | optional
+
+In Flames
+  note: Gothenburg's most melodic band, before their later alt-metal turn. Key albums count; the rest are optional.
+  Lunar Strain | 1994 | optional
+  Subterranean (EP) | 1995 | optional
+  The Jester Race | 1996
+  Black-Ash Inheritance (EP) | 1997 | optional
+  Whoracle | 1997
+  Colony | 1999
+  Clayman | 2000
+  Reroute to Remain | 2002 | optional | Alt-metal turn begins
+  Soundtrack to Your Escape | 2004 | optional
+  Come Clarity | 2006 | optional | Heavier return
+  A Sense of Purpose | 2008 | optional
+  Sounds of a Playground Fading | 2011 | optional
+  Siren Charms | 2014 | optional
+  Battles | 2016 | optional
+  I, the Mask | 2019 | optional
+  Foregone | 2023 | optional | Back toward their roots
+
+Dark Tranquillity
+  note: The moodier, more atmospheric side of Gothenburg, with keyboards. Key albums count; the rest are optional.
+  Trail of Life Decayed (EP) | 1991 | optional
+  A Moonclad Reflection (EP) | 1992 | optional
+  Skydancer | 1993 | optional
+  The Gallery | 1995
+  Of Chaos and Eternal Night (EP) | 1995 | optional
+  Enter Suicidal Angels (EP) | 1996 | optional
+  The Mind's I | 1997 | optional
+  Projector | 1999 | Adds clean vocals
+  Haven | 2000 | optional
+  Damage Done | 2002
+  Character | 2005
+  Fiction | 2007 | optional
+  We Are the Void | 2010 | optional
+  Zero Distance (EP) | 2012 | optional
+  Construct | 2013 | optional
+  Atoma | 2016 | optional
+  Moment | 2020 | optional
+  Endtime Signals | 2024 | optional
+
+Arch Enemy
+  note: Swedish melodic death metal built on Michael Amott's guitar leads, with three eras of vocalists. Key albums count; the rest are optional.
+  Black Earth | 1996 | optional
+  Stigmata | 1998 | optional
+  Burning Bridges | 1999
+  Wages of Sin | 2001 | Angela Gossow joins
+  Anthems of Rebellion | 2003 | optional
+  Doomsday Machine | 2005
+  Rise of the Tyrant | 2007 | optional
+  The Root of All Evil | 2009 | optional | Re-recordings of early songs
+  Khaos Legions | 2011 | optional
+  War Eternal | 2014 | Alissa White-Gluz joins
+  Will to Power | 2017 | optional
+  Deceivers | 2022 | optional
+  Blood Dynasty | 2025 | optional
+
+Children of Bodom
+  note: Finnish melodic death metal with power metal speed and guitar and keyboard duels. Key albums count; the later albums are optional.
+  Something Wild | 1997
+  Hatebreeder | 1999
+  Follow the Reaper | 2000
+  Hate Crew Deathroll | 2003
+  Are You Dead Yet? | 2005
+  Blooddrunk | 2008 | optional
+  Relentless Reckless Forever | 2011 | optional
+  Halo of Blood | 2013 | optional
+  I Worship Chaos | 2015 | optional
+  Hexed | 2019 | optional
+
+Amon Amarth
+  note: Swedish melodic death metal: mid-tempo, anthemic and groove-heavy, with Viking themes.
+  Sorrow Throughout the Nine Worlds (EP) | 1996 | optional
+  Once Sent from the Golden Hall | 1998
+  The Avenger | 1999
+  The Crusher | 2001
+  Versus the World | 2002
+  Fate of Norns | 2004
+  With Oden on Our Side | 2006
+  Twilight of the Thunder God | 2008
+  Surtur Rising | 2011
+  Deceiver of the Gods | 2013
+  Jomsviking | 2016
+  Berserker | 2019
+  The Great Heathen Army | 2022
+  The Allfather Awakens | 2026
+
+Belphegor
+  note: Fast, evil and relentless.
+  The Last Supper | 1995
+  Blutsabbath | 1997
+  Necrodaemon Terrorsathan | 2000
+  Lucifer Incestus | 2003
+  Goatreich – Fleshcult | 2005
+  Pestapokalypse VI | 2006
+  Bondage Goat Zombie | 2008
+  Walpurgis Rites – Hexenwahn | 2009
+  Blood Magick Necromance | 2011
+  Conjuring the Dead | 2014
+  Totenritual | 2017
+  The Devils | 2022
+
+Dissection
+  note: Melodic, blackened and hugely influential.
+  Into Infinite Obscurity (EP) | 1991 | optional
+  The Somberlain | 1993
+  Storm of the Light's Bane | 1995
+  Reinkaos | 2006
+
+Necrophobic
+  note: Swedish blackened death metal.
+  The Nocturnal Silence | 1993
+  Darkside | 1997
+  The Third Antichrist | 1999
+  Bloodhymns | 2002
+  Hrimthursum | 2006
+  Death to All | 2009
+  Womb of Lilithu | 2013
+  Mark of the Necrogram | 2018
+  Dawn of the Damned | 2020
+  In the Twilight Grey | 2024
+
+Hellhammer
+  note: Tom G. Warrior's crude, primitive first band, a seed of black and death metal. One EP.
+  Apocalyptic Raids (EP) | 1984
+
+Celtic Frost
+  note: Hellhammer's successor: dark, heavy and experimental, hugely influential on black, death and doom. Key albums count; the rest are optional.
+  Morbid Tales | 1984 | Mini-album
+  Emperor's Return (EP) | 1985 | optional
+  To Mega Therion | 1985
+  Into the Pandemonium | 1987 | Experimental
+  Cold Lake | 1988 | optional | Infamous glam misstep
+  Vanity/Nemesis | 1990 | optional
+  Monotheist | 2006 | Dark, doomy comeback
+
+Bathory
+  note: Invented the black metal template, then Viking metal (Amon Amarth's roots). Key albums count; the rest are optional.
+  Bathory | 1984 | optional | Raw debut
+  The Return...... | 1985 | optional
+  Under the Sign of the Black Mark | 1987
+  Blood Fire Death | 1988 | Black-to-Viking bridge
+  Hammerheart | 1990 | Viking metal begins
+  Twilight of the Gods | 1991 | optional
+  Requiem | 1994 | optional
+  Octagon | 1995 | optional
+  Blood on Ice | 1996 | optional
+  Destroyer of Worlds | 2001 | optional
+  Nordland I | 2002 | optional
+  Nordland II | 2003 | optional
+
+Mayhem
+  note: The center of the Norwegian second wave: cold, raw and infamous. Key albums count; the rest are optional.
+  Deathcrush (EP) | 1987
+  De Mysteriis Dom Sathanas | 1994 | The black metal classic
+  Wolf's Lair Abyss (EP) | 1997 | optional
+  Grand Declaration of War | 2000 | optional | Strange and experimental
+  Chimera | 2004 | optional
+  Ordo Ad Chao | 2007 | optional
+  Esoteric Warfare | 2014 | optional
+  Daemon | 2019 | optional
+  Atavistic Black Disorder / Kommando (EP) | 2021 | optional
+  Liturgy of Death | 2026 | optional
+
+Darkthrone
+  note: The 'unholy trilogy' that defined lo-fi, raw black metal. Later albums turn crust punk and heavy metal. Key albums count; the rest are optional.
+  Soulside Journey | 1991 | optional | Death metal debut
+  A Blaze in the Northern Sky | 1992
+  Under a Funeral Moon | 1993
+  Transilvanian Hunger | 1994
+  Panzerfaust | 1995 | optional
+  Total Death | 1996 | optional
+  Goatlord | 1996 | optional
+  Ravishing Grimness | 1999 | optional
+  Plaguewielder | 2001 | optional
+  Hate Them | 2003 | optional
+  Sardonic Wrath | 2004 | optional
+  Too Old, Too Cold (EP) | 2006 | optional
+  The Cult Is Alive | 2006 | optional | Crust punk turn
+  NWOBHM (EP) | 2007 | optional
+  F.O.A.D. | 2007 | optional
+  Dark Thrones and Black Flags | 2008 | optional
+  Circle the Wagons | 2010 | optional
+  The Underground Resistance | 2013 | optional
+  Arctic Thunder | 2016 | optional
+  Old Star | 2019 | optional
+  Eternal Hails...... | 2021 | optional
+  Astral Fortress | 2022 | optional
+  It Beckons Us All....... | 2024 | optional
+  Pre-Historic Metal | 2026 | optional
+
+Immortal
+  note: Essential Norwegian black metal: icy, fast, and later more epic and heavy-metal-flavored. Key albums count; the rest are optional.
+  Immortal (EP) | 1991 | optional
+  Diabolical Fullmoon Mysticism | 1992 | optional
+  Pure Holocaust | 1993
+  Battles in the North | 1995 | optional
+  Blizzard Beasts | 1997 | optional
+  At the Heart of Winter | 1999 | Epic turn
+  Damned in Black | 2000 | optional
+  Sons of Northern Darkness | 2002
+  All Shall Fall | 2009 | optional
+  Northern Chaos Gods | 2018 | optional
+  War Against All | 2023 | optional
+
+Satyricon
+  note: Norwegian second wave that later turned into groovy, mid-tempo 'black 'n' roll'.
+  Dark Medieval Times | 1993
+  The Shadowthrone | 1994
+  Nemesis Divina | 1996 | Has 'Mother North'
+  Rebel Extravaganza | 1999
+  Intermezzo II (EP) | 1999 | optional
+  Volcano | 2002 | Black 'n' roll turn begins
+  Now, Diabolical | 2006 | Has 'K.I.N.G.'
+  My Skin Is Cold (EP) | 2008 | optional
+  The Age of Nero | 2008
+  Satyricon | 2013
+  Deep Calleth Upon Deep | 2017
+  Satyricon & Munch | 2022 | optional | Ambient piece for a Munch exhibition, not metal
+
+Dimmu Borgir
+  note: Symphonic black metal, a natural step after Lorna Shore and Worm Shepherd.
+  Inn i evighetens mørke (EP) | 1994 | optional
+  For All Tid | 1995
+  Stormblåst | 1996
+  Devil's Path (EP) | 1996 | optional
+  Enthrone Darkness Triumphant | 1997
+  Spiritual Black Dimensions | 1999
+  Puritanical Euphoric Misanthropia | 2001
+  Death Cult Armageddon | 2003
+  Stormblåst MMV | 2005 | optional | Re-recording of Stormblåst
+  In Sorte Diaboli | 2007
+  Abrahadabra | 2010
+  Eonian | 2018
+  Grand Serpent Rising | 2026
+
+Emperor
+  note: Symphonic black metal classic.
+  Emperor (EP) | 1993 | optional
+  In the Nightside Eclipse | 1994
+  As the Shadows Rise (EP) | 1994 | optional
+  Reverence (EP) | 1996 | optional
+  Anthems to the Welkin at Dusk | 1997
+  IX Equilibrium | 1999
+  Prometheus: The Discipline of Fire & Demise | 2001
+
+Mgła
+  note: Polish, anonymous and hooded: hypnotic, melodic modern black metal built on repeating riffs.
+  Presence (EP) | 2006
+  Mdłości (EP) | 2006
+  Further Down the Nest (EP) | 2007
+  Groza | 2008
+  With Hearts Toward None | 2012
+  Exercises in Futility | 2015 | Modern classic
+  Age of Excuse | 2019
+  Traitors to the Human Cause | 2026 | Surprise release
+
+Attila
+  note: Bouncy, nu-metal-flavored metalcore in the Emmure lane.
+  Fallacy | 2007 | optional | Not on most streaming services
+  Soundtrack to a Party | 2008
+  Rage | 2010
+  Outlawed | 2011
+  About That Life | 2013
+  Guilty Pleasure | 2014
+  Chaos | 2016
+  Villain | 2019
+  Closure | 2021
+  Concrete Throne | 2026
+
+Killswitch Engage
+  note: The classic metalcore band.
+  Killswitch Engage | 2000
+  Alive or Just Breathing | 2002
+  The End of Heartache | 2004
+  As Daylight Dies | 2006
+  Killswitch Engage | 2009 | Second self-titled album
+  Disarm the Descent | 2013
+  Incarnate | 2016
+  Atonement | 2019
+  This Consequence | 2025
+
+Converge
+  note: Foundational metalcore and mathcore: chaotic, raw and hugely influential. Key albums count; the rest are optional.
+  Halo in a Haystack | 1994 | optional
+  Petitioning the Empty Sky | 1996 | optional
+  When Forever Comes Crashing | 1998 | optional
+  Jane Doe | 2001 | The landmark
+  You Fail Me | 2004
+  No Heroes | 2006 | optional
+  Axe to Fall | 2009
+  All We Love We Leave Behind | 2012 | optional
+  The Dusk in Us | 2017 | optional
+  Beautiful Ruin (EP) | 2018 | optional
+  Bloodmoon: I | 2021 | optional | With Chelsea Wolfe
+  Love Is Not Enough | 2026 | optional
+  Hum of Hurt | 2026 | optional
+
+August Burns Red
+  note: Technical and riff-heavy, mostly harsh vocals.
+  Looks Fragile After All (EP) | 2004 | optional
+  Thrill Seeker | 2005
+  Messengers | 2007
+  Constellations | 2009
+  Leveler | 2011
+  Sleddin' Hill | 2012 | optional | Metalcore Christmas album
+  Rescue & Restore | 2013
+  Found in Far Away Places | 2015
+  Phantom Anthem | 2017
+  Guardians | 2020
+  Death Below | 2023
+  Season of Surrender | 2026
+
+Parkway Drive
+  note: Huge breakdowns and energy.
+  Don't Close Your Eyes (EP) | 2004 | optional
+  Killing with a Smile | 2005
+  Horizons | 2007
+  Deep Blue | 2010
+  Atlas | 2012
+  Ire | 2015
+  Reverence | 2018
+  Darker Still | 2022
+
+As I Lay Dying
+  note: Fast and heavy with melodic leads.
+  Beneath the Encasing of Ashes | 2001 | optional | Not on most streaming services
+  Frail Words Collapse | 2003
+  Shadows Are Security | 2005
+  An Ocean Between Us | 2007
+  The Powerless Rise | 2010
+  Awakened | 2012
+  Shaped by Fire | 2019
+  Through Storms Ahead | 2024
+
+Bullet for My Valentine
+  note: Welsh metalcore with thrash riffs, big solos and huge choruses. Key albums count; the softer ones are optional.
+  Bullet for My Valentine (EP) | 2004 | optional
+  Hand of Blood (EP) | 2005 | optional
+  The Poison | 2005 | The classic
+  Scream Aim Fire | 2008
+  Fever | 2010
+  Temper Temper | 2013 | optional | Softer, weakest-rated
+  Venom | 2015 | Heavier return
+  Gravity | 2018 | optional | Most radio-friendly
+  Bullet for My Valentine | 2021 | Their heaviest
+
+Architects
+  note: British metalcore, heavier and more atmospheric over time.
+  Nightmares | 2006
+  Ruin | 2007
+  Hollow Crown | 2009
+  The Here and Now | 2011
+  Daybreaker | 2012
+  Lost Forever // Lost Together | 2014
+  All Our Gods Have Abandoned Us | 2016
+  Holy Hell | 2018
+  For Those That Wish to Exist | 2021
+  The Classic Symptoms of a Broken Spirit | 2022
+  The Sky, the Earth & All Between | 2025
+
+Bring Me the Horizon
+  note: Starts as deathcore, ends as pop and alt-rock. The later albums are much softer. Key albums count; the pop-leaning later albums are optional.
+  This Is What the Edge of Your Seat Was Made For (EP) | 2004 | optional
+  Count Your Blessings | 2006
+  Suicide Season | 2008
+  There Is a Hell Believe Me I've Seen It... | 2010
+  Sempiternal | 2013
+  That's the Spirit | 2015 | optional
+  Amo | 2019 | optional
+  Post Human: Survival Horror | 2020 | Heavy, nu-metal and metalcore return
+  Post Human: Nex Gen | 2024 | optional
+  Count Your Blessings: Repented | 2026 | optional | Re-recording of the debut
+
+Motionless in White
+  note: Gothic, industrial metalcore with big choruses.
+  The Whorror (EP) | 2007 | optional
+  When Love Met Destruction (EP) | 2009 | optional
+  Creatures | 2010
+  Infamous | 2012
+  Reincarnate | 2014
+  Graveyard Shift | 2017
+  Disguise | 2019
+  Scoring the End of the World | 2022
+  Decades | 2026
+
+I Prevail
+  note: Modern Michigan metalcore: huge melodic choruses next to heavy breakdowns and harsh vocals.
+  Heart vs. Mind (EP) | 2014 | Includes their Blank Space cover
+  Lifelines | 2016
+  Trauma | 2019
+  True Power | 2022
+  Violent Nature | 2025
+
+Unearth
+  note: One of the heavier metalcore bands, with thrash riffs.
+  Above the Fall of Man (EP) | 1999 | optional
+  The Stings of Conscience | 2001
+  Endless (EP) | 2002 | optional
+  The Oncoming Storm | 2004
+  III: In the Eyes of Fire | 2006
+  The March | 2008
+  Darkness in the Light | 2011
+  Watchers of Rule | 2014
+  Extinction(s) | 2018
+  The Wretched; the Ruinous | 2023
+  Bask in the Blood of Our Demons (EP) | 2024 | optional
+
+All That Remains
+  note: Melodic metalcore.
+  Behind Silence and Solitude | 2002
+  This Darkened Heart | 2004
+  The Fall of Ideals | 2006
+  Overcome | 2008
+  For We Are Many | 2010
+  A War You Cannot Win | 2012
+  The Order of Things | 2015
+  Madness | 2017
+  Victim of the New Disease | 2018
+  Antifragile | 2025
+
+Feed Her to the Sharks
+  note: Melbourne melodic metalcore with big choruses. Back together since 2024.
+  The Beauty of Falling | 2010 | optional | Not on most streaming services
+  Savage Seas | 2013
+  Fortitude | 2015
+
+Black Tongue
+  note: Downtempo deathcore with heavy doom influence: slow and crushing.
+  Falsifier (EP) | 2013 | optional
+  Born Hanged (EP) | 2014 | optional
+  The Unconquerable Dark | 2015
+  Nadir | 2018
+
+Left to the Wolves
+  note: Small Kentucky band tagged death metal and metalcore.
+  War Upon the Modern Age (EP) | 2013
+  In the Absence of Humanity | 2015
+
+As Blood Runs Black
+  note: First-wave LA deathcore with a metalcore edge. Allegiance is an early classic.
+  Allegiance | 2006
+  Instinct | 2011
+  Ground Zero | 2014
+
+Acrania
+  note: Extreme metal with thrash, prog, Latin jazz and brass.
+  In Peaceful Chaos (EP) | 2007 | optional
+  Unbreakable Fury | 2010
+  An Uncertain Collision | 2012
+  Fearless | 2015
+  Unbreakable Fury (Re-Recording) | 2023 | optional
+
+Aversions Crown
+  note: Dense, sci-fi Australian deathcore, close to Thy Art Is Murder.
+  Aversions Crown (EP) | 2009 | optional | Self-released, not on most streaming services
+  Servitude | 2011
+  Tyrant | 2014
+  Xenocide | 2017
+  Hell Will Come for Us All | 2020
+  A Voice from the Outer Dark (EP) | 2025
+
+Born of Osiris
+  note: Tech and progressive deathcore with keyboards and djent-style riffs, close to After the Burial.
+  The New Reign (EP) | 2007
+  A Higher Place | 2009
+  The Discovery | 2011
+  Tomorrow We Die Alive | 2013
+  Soul Sphere | 2015
+  The Eternal Reign (EP) | 2017 | optional | Re-recording of The New Reign
+  The Simulation | 2019
+  Angel or Alien | 2021
+  Through Shadows | 2025
+
+Distant
+  note: Extremely heavy, with dystopian atmosphere.
+  Slither (EP) | 2015
+  Tsukuyomi (EP) | 2017
+  Tyrannotophia | 2019
+  Dawn of Corruption (EP) | 2020
+  Aeons of Oblivion | 2021
+  Dusk of Anguish (EP) | 2021
+  Heritage | 2023
+  Tsukuyomi: The Origin | 2024
+  Into Despair | 2026
+
+Within Destruction
+  note: Brutal deathcore with groove and Japanese influence.
+  From the Depths | 2012
+  Void | 2016
+  Deathwish | 2018
+  Yōkai | 2020
+  Lotus | 2022
+  Rebirth (EP) | 2023 | optional
+  Animetal | 2025
+
+Oceano
+  note: First-wave, breakdown-heavy deathcore. Sample Depths first.
+  sample first
+  Depths | 2009
+  Contagion | 2010
+  Incisions | 2013
+  Ascendants | 2015
+  Revelation | 2017
+  Living Chaos | 2024
+
+Rings of Saturn
+  note: Frantic tech deathcore. Sample Lugal Ki En first.
+  sample first
+  Embryonic Anomaly | 2010
+  Dingir | 2013
+  Lugal Ki En | 2014
+  Ultu Ulla | 2017
+  Gidim | 2019
+  Rings of Saturn | 2022
+
+Infant Annihilator
+  note: Absurdly technical, with deliberately shocking lyrics. Sample first.
+  sample first
+  The Palpable Leprosy of Pollution | 2012
+  The Elysian Grandeval Galèriarch | 2016
+  The Battle of Yaldabaoth | 2019
+  The Somnial Plunge into Cyclic Ebullition | 2026 | Released December 1
+
+Venom
+  note: Crude early-'80s British proto-thrash whose album Black Metal named a genre and inspired thrash, death and black metal. Key albums count; the rest are optional.
+  Welcome to Hell | 1981
+  Black Metal | 1982 | Named the genre
+  At War with Satan | 1984
+  Possessed | 1985 | optional
+  Calm Before the Storm | 1987 | optional
+  Prime Evil | 1989 | optional
+  Temples of Ice | 1991 | optional
+  The Waste Lands | 1992 | optional
+  Cast in Stone | 1997 | optional
+  Resurrection | 2000 | optional
+  Metal Black | 2006 | optional
+  Hell | 2008 | optional
+  Fallen Angels | 2011 | optional
+  From the Very Depths | 2015 | optional
+  100 Miles to Hell (EP) | 2017 | optional
+  Storm the Gates | 2018 | optional
+  Into Oblivion | 2026 | optional
+
+Slayer
+  note: The most extreme of thrash's Big Four, and a direct ancestor of death and black metal.
+  Show No Mercy | 1983
+  Haunting the Chapel (EP) | 1984
+  Hell Awaits | 1985
+  Reign in Blood | 1986 | The classic
+  South of Heaven | 1988
+  Seasons in the Abyss | 1990
+  Divine Intervention | 1994
+  Undisputed Attitude | 1996 | optional | Mostly punk covers
+  Diabolus in Musica | 1998
+  God Hates Us All | 2001
+  Christ Illusion | 2006
+  World Painted Blood | 2009
+  Repentless | 2015
+
+Metallica
+  note: The biggest band in metal: thrash pioneers who went mainstream, then hard rock, then back to thrash.
+  Kill 'Em All | 1983
+  Ride the Lightning | 1984
+  Master of Puppets | 1986
+  The $5.98 E.P.: Garage Days Re-Revisited | 1987 | optional | Covers EP
+  ...And Justice for All | 1988
+  Metallica | 1991 | The Black Album
+  Load | 1996 | Hard rock turn
+  Reload | 1997
+  Garage Inc. | 1998 | optional | Covers album
+  St. Anger | 2003
+  Death Magnetic | 2008 | Return to thrash
+  Lulu | 2011 | optional | Collaboration with Lou Reed
+  Hardwired... to Self-Destruct | 2016
+  72 Seasons | 2023
+
+Megadeth
+  note: Dave Mustaine's technical, riff-obsessed thrash, ending with a self-titled final album.
+  Killing Is My Business... and Business Is Good! | 1985
+  Peace Sells... but Who's Buying? | 1986
+  So Far, So Good... So What! | 1988
+  Rust in Peace | 1990 | Often called their best
+  Countdown to Extinction | 1992
+  Youthanasia | 1994
+  Cryptic Writings | 1997
+  Risk | 1999 | Divisive rock turn
+  The World Needs a Hero | 2001
+  The System Has Failed | 2004
+  United Abominations | 2007
+  Endgame | 2009
+  Th1rt3en | 2011
+  Super Collider | 2013
+  Dystopia | 2016
+  The Sick, the Dying... and the Dead! | 2022
+  Megadeth | 2026 | Final album
+
+Anthrax
+  note: New York thrash with hardcore punk energy and a sense of humor.
+  Fistful of Metal | 1984
+  Armed and Dangerous (EP) | 1985 | optional
+  Spreading the Disease | 1985
+  Among the Living | 1987 | The classic
+  I'm the Man (EP) | 1987 | optional | Rap-metal novelty and live tracks
+  State of Euphoria | 1988
+  Persistence of Time | 1990
+  Sound of White Noise | 1993
+  Stomp 442 | 1995
+  Volume 8: The Threat Is Real | 1998
+  We've Come for You All | 2003
+  Worship Music | 2011
+  For All Kings | 2016
+  Cursum Perficio | 2026
+
+Kreator
+  note: German thrash at its most vicious, a direct bridge to death and black metal. Key albums count; the rest are optional.
+  Endless Pain | 1985 | optional
+  Pleasure to Kill | 1986 | Extreme classic
+  Flag of Hate (EP) | 1986 | optional
+  Terrible Certainty | 1987
+  Extreme Aggression | 1989
+  Coma of Souls | 1990
+  Renewal | 1992 | optional | Industrial detour
+  Cause for Conflict | 1995 | optional
+  Outcast | 1997 | optional
+  Endorama | 1999 | optional | Gothic detour
+  Violent Revolution | 2001 | Return to thrash
+  Enemy of God | 2005
+  Hordes of Chaos | 2009 | optional
+  Phantom Antichrist | 2012 | optional
+  Gods of Violence | 2017 | optional
+  Hate Über Alles | 2022 | optional
+  Krushers of the World | 2026 | optional
+
+Sodom
+  note: German thrash with a raw, war-themed, punky edge. Key albums count; the rest are optional.
+  In the Sign of Evil (EP) | 1984 | Raw, proto-black
+  Obsessed by Cruelty | 1986
+  Expurse of Sodomy (EP) | 1987 | optional
+  Persecution Mania | 1987
+  Agent Orange | 1989 | Their classic
+  Better Off Dead | 1990 | optional
+  The Saw Is the Law (EP) | 1991 | optional
+  Tapping the Vein | 1992 | optional
+  Get What You Deserve | 1994 | optional
+  Masquerade in Blood | 1995 | optional
+  'Til Death Do Us Unite | 1997 | optional
+  Code Red | 1999 | optional
+  M-16 | 2001
+  Sodom | 2006 | optional
+  In War and Pieces | 2010 | optional
+  Epitome of Torture | 2013 | optional
+  Sacred Warpath (EP) | 2014 | optional
+  Decision Day | 2016 | optional
+  Partisan (EP) | 2018 | optional
+  Out of the Frontline Trench (EP) | 2019 | optional
+  Genesis XIX | 2020 | optional
+  The Arsonist | 2025 | optional
+
+Testament
+  note: Bay Area thrash often named alongside the Big Four, with Alex Skolnick's melodic leads. Key albums count; the rest are optional.
+  The Legacy | 1987
+  The New Order | 1988
+  Practice What You Preach | 1989
+  Souls of Black | 1990 | optional
+  The Ritual | 1992 | optional
+  Low | 1994 | optional
+  Demonic | 1997 | optional | Death-metal-leaning
+  The Gathering | 1999 | Heaviest
+  The Formation of Damnation | 2008
+  Dark Roots of Earth | 2012 | optional
+  Brotherhood of the Snake | 2016 | optional
+  Titans of Creation | 2020 | optional
+  Para Bellum | 2025 | optional
+
+Exodus
+  note: Bay Area thrash pioneers; Bonded by Blood is a cornerstone of the genre. Key albums count; the rest are optional.
+  Bonded by Blood | 1985 | Thrash cornerstone
+  Pleasures of the Flesh | 1987 | optional
+  Fabulous Disaster | 1989
+  Impact Is Imminent | 1990 | optional
+  Force of Habit | 1992 | optional
+  Tempo of the Damned | 2004 | Comeback
+  Shovel Headed Kill Machine | 2005 | optional
+  The Atrocity Exhibition... Exhibit A | 2007 | optional
+  Exhibit B: The Human Condition | 2010 | optional
+  Blood In, Blood Out | 2014
+  Persona Non Grata | 2021 | optional
+  Goliath | 2026 | optional
+
+Pantera
+  note: The heavy era starts at Power Metal. The first three albums are glam metal and optional.
+  Metal Magic | 1983 | optional | Glam era
+  Projects in the Jungle | 1984 | optional | Glam era
+  I Am the Night | 1985 | optional | Glam era
+  Power Metal | 1988
+  Cowboys from Hell | 1990
+  Vulgar Display of Power | 1992
+  Far Beyond Driven | 1994
+  The Great Southern Trendkill | 1996
+  Reinventing the Steel | 2000
+
+Sepultura
+  note: Brazilian thrash that turned into groove and tribal metal. Key albums count; the rest are optional.
+  Bestial Devastation (EP) | 1985 | optional
+  Morbid Visions | 1986 | optional
+  Schizophrenia | 1987 | optional | Thrash roots
+  Beneath the Remains | 1989
+  Arise | 1991
+  Chaos A.D. | 1993 | The groove turn
+  Roots | 1996 | Tribal, nu-metal-adjacent
+  Against | 1998 | optional | Derrick Green era begins
+  Nation | 2001 | optional
+  Roorback | 2003 | optional
+  Dante XXI | 2006 | optional
+  A-Lex | 2009 | optional
+  Kairos | 2011 | optional
+  The Mediator Between Head and Hands Must Be the Heart | 2013 | optional
+  Machine Messiah | 2017 | optional
+  Quadra | 2020 | optional
+  The Cloud of Unknowing (EP) | 2026 | optional
+
+Machine Head
+  note: Bay Area groove metal. Key albums count; the nu-metal era and Catharsis are optional.
+  Burn My Eyes | 1994
+  The More Things Change... | 1997
+  The Burning Red | 1999 | optional
+  Supercharger | 2001 | optional
+  Through the Ashes of Empires | 2003
+  The Blackening | 2007
+  Unto the Locust | 2011
+  Bloodstone & Diamonds | 2014
+  Catharsis | 2018 | optional
+  Arrows in Words from the Sky (EP) | 2021 | optional
+  Of Kingdom and Crown | 2022
+  Unatoned | 2025
+
+Gojira
+  note: Groove-heavy and atmospheric.
+  Terra Incognita | 2001
+  The Link | 2003
+  From Mars to Sirius | 2005
+  The Way of All Flesh | 2008
+  L'Enfant Sauvage | 2012
+  Magma | 2016
+  Fortitude | 2021
+
+Orbit Culture
+  note: Modern Swedish melodic death and groove metal with huge Gojira-style riffs and cinematic atmosphere.
+  Orbit Culture (EP) | 2013 | optional | Early, demo-like release
+  In Medias Res | 2014
+  Rasen | 2016
+  Redfog (EP) | 2018
+  Nija | 2020
+  Shaman (EP) | 2021
+  Descent | 2023
+  The Forgotten (EP) | 2023
+  Death Above Life | 2025
+
+DevilDriver
+  note: Relentless and groovy.
+  DevilDriver | 2003
+  The Fury of Our Maker's Hand | 2005
+  The Last Kind Words | 2007
+  Pray for Villains | 2009
+  Beast | 2011
+  Winter Kills | 2013
+  Trust No One | 2016
+  Outlaws 'til the End: Vol. 1 | 2018
+  Dealing with Demons I | 2020
+  Dealing with Demons Vol. II | 2023
+  Strike and Kill | 2026
+
+Opeth
+  note: Death metal growls meet '70s prog and folk. The easiest way in from where you are.
+  Orchid | 1995
+  Morningrise | 1996
+  My Arms, Your Hearse | 1998
+  Still Life | 1999
+  Blackwater Park | 2001 | The classic starting point
+  Deliverance | 2002
+  Damnation | 2003 | All clean vocals, soft and moody
+  Ghost Reveries | 2005
+  Watershed | 2008
+  Heritage | 2011 | Drops the growls for '70s prog rock
+  Pale Communion | 2014
+  Sorceress | 2016
+  In Cauda Venenum | 2019
+  The Last Will and Testament | 2024 | Growls return
+
+Mastodon
+  note: Sludge metal that turns more progressive and melodic over time.
+  Lifesblood (EP) | 2001
+  Remission | 2002
+  Leviathan | 2004 | Moby-Dick concept album
+  Blood Mountain | 2006
+  Crack the Skye | 2009 | Their prog high point
+  The Hunter | 2011
+  Once More 'Round the Sun | 2014
+  Emperor of Sand | 2017
+  Cold Dark Place (EP) | 2017
+  Hushed and Grim | 2021
+  Marrow Deep | 2026
+
+Tool
+  note: Hypnotic, brooding and rhythmically complex. Few albums, long songs.
+  Opiate (EP) | 1992
+  Undertow | 1993
+  Ænima | 1996
+  Lateralus | 2001
+  10,000 Days | 2006
+  Fear Inoculum | 2019
+
+Between the Buried and Me
+  note: Prog metalcore: breakdowns and growls next to jazz, lounge and wild genre jumps.
+  Between the Buried and Me | 2002
+  The Silent Circus | 2003
+  Alaska | 2005
+  Colors | 2007 | One continuous piece, a fan favorite
+  The Great Misdirect | 2009
+  The Parallax: Hypersleep Dialogues (EP) | 2011
+  The Parallax II: Future Sequence | 2012
+  Coma Ecliptic | 2015
+  Automata I | 2018
+  Automata II | 2018
+  Colors II | 2021
+  The Blue Nowhere | 2025
+
+Periphery
+  note: Modern djent, straight out of the Meshuggah school, with big melodic choruses.
+  Periphery | 2010
+  Icarus (EP) | 2011 | Mostly remixes and reworks
+  Periphery II: This Time It's Personal | 2012
+  Clear (EP) | 2014
+  Juggernaut: Alpha | 2015 | Two-part concept album
+  Juggernaut: Omega | 2015
+  Periphery III: Select Difficulty | 2016
+  Periphery IV: Hail Stan | 2019
+  Periphery V: Djent Is Not a Genre | 2023
+  A Pale White Dot | 2026
+
+Animals as Leaders
+  note: Instrumental prog metal: Tosin Abasi's 8-string djent riffs mixed with jazz fusion. No vocals. Key albums count; the rest are optional.
+  Animals as Leaders | 2009 | The landmark debut
+  Weightless | 2011 | optional
+  The Joy of Motion | 2014 | Their most acclaimed
+  The Madness of Many | 2016 | optional
+  Parrhesia | 2022 | optional
+
+Jinjer
+  note: Ukrainian progressive metalcore and groove: djent-style riffs, nu-metal bounce, and Tatiana Shmayluk switching between soulful cleans and brutal growls.
+  Objects in Mirror Are Closer Than They Appear (EP) | 2009
+  Inhale, Do Not Breathe (EP) | 2012
+  Cloud Factory | 2014
+  King of Everything | 2016
+  Micro (EP) | 2019
+  Macro | 2019
+  Wallflowers | 2021
+  Duél | 2025
+
+Dream Theater
+  note: The classic prog metal band: virtuoso, technical and epic. Key albums count; the rest are optional.
+  When Dream and Day Unite | 1989 | optional
+  Images and Words | 1992 | The genre-defining one
+  Awake | 1994
+  A Change of Seasons (EP) | 1995 | 23-minute title track
+  Falling into Infinity | 1997 | optional
+  Metropolis Pt. 2: Scenes from a Memory | 1999 | Concept album, a fan favorite
+  Six Degrees of Inner Turbulence | 2002
+  Train of Thought | 2003 | Their heaviest
+  Octavarium | 2005
+  Systematic Chaos | 2007 | optional
+  Black Clouds & Silver Linings | 2009 | optional
+  A Dramatic Turn of Events | 2011 | optional
+  Dream Theater | 2013 | optional
+  The Astonishing | 2016 | optional | Two-hour rock opera
+  Distance over Time | 2019 | optional
+  A View from the Top of the World | 2021 | optional
+  Parasomnia | 2025
+
+Candlemass
+  note: Sampler: Epic doom: slow, mournful and operatic.
+  Epicus Doomicus Metallicus | 1986
+
+Electric Wizard
+  note: Sampler: Fuzzy, drugged-out stoner doom.
+  Dopethrone | 2000
+
+Kyuss
+  note: Sampler: Desert stoner rock: big, warm, fuzzy grooves.
+  Welcome to Sky Valley | 1994
+
+Neurosis
+  note: Sampler: Sludge that became post-metal: heavy, tribal and apocalyptic.
+  Through Silver in Blood | 1996
+
+Cult of Luna
+  note: Sampler: Long, slow-building waves of heaviness and atmosphere.
+  Somewhere Along the Highway | 2006
+
+Napalm Death
+  note: Sampler: The band that invented grindcore: blasts and very short songs.
+  Scum | 1987
+
+The Dillinger Escape Plan
+  note: Sampler: Mathcore at its most technical and unhinged.
+  Calculating Infinity | 1999
+
+Ministry
+  note: Sampler: Industrial metal pioneers: machine rhythms plus thrash.
+  Psalm 69 | 1992
+
+Fear Factory
+  note: Sampler: Mechanical, precise industrial groove with clean choruses.
+  Demanufacture | 1995
+
+Helloween
+  note: Sampler: The blueprint for European power metal.
+  Keeper of the Seven Keys: Part I | 1987
+
+Blind Guardian
+  note: Sampler: Epic power metal concept album based on Tolkien.
+  Nightfall in Middle-Earth | 1998
+
+Nightwish
+  note: Sampler: Symphonic metal with operatic vocals.
+  Oceanborn | 1998
+
+Hatebreed
+  note: Sampler: Metallic hardcore, all mosh riffs and chant-along choruses.
+  Satisfaction Is the Death of Desire | 1997
+
+Knocked Loose
+  note: Sampler: Modern hardcore at its heaviest.
+  A Different Shade of Blue | 2019

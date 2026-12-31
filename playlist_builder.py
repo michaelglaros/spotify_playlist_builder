@@ -1,42 +1,52 @@
 #!/usr/bin/env python3
 """
-Build a "Heavy Rotation Favorites" Spotify playlist from your Liked Songs,
-keeping only tracks by bands in your Heavy Rotation Queue tracker page.
+Build a Spotify playlist from your Liked Songs, keeping only tracks by the artists
+listed in docs/artists.txt.
 
 How it works:
-  1. Reads the band list, in tracker order, straight from the Heavy Rotation
-     Queue page (docs/index.html), so the tracker is the single source of truth.
-     A band entry that can't be read stops the run instead of being skipped.
-     To pin a band to exact Spotify artist(s), set it in artist_ids.json,
-     e.g. "Acrania": ["id1", "id2"].
+  1. Reads the playlist's name and the artists, in order, from docs/artists.txt:
+     a line such as "Playlist: My Favorites", then one artist per line. A line that
+     starts with # is a heading and is skipped. A list that can't be used stops the
+     run instead of being guessed at.
+     To pin an artist to exact Spotify artist(s), set it in artist_ids.json,
+     e.g. "Some Artist": ["id1", "id2"].
   2. Reads your Liked Songs through a local cache (.playlist_state.json):
      the first run reads everything; later runs fetch only songs liked since
      the last run. A full rescan happens automatically when the liked-song
      total doesn't add up (you unliked something), once a week, or with --full.
   3. Matches liked songs by Spotify artist ID, not by name. IDs are learned
-     from your likes the first time a band appears and saved to
-     artist_ids.json, so a different band with the same name never matches.
+     from your likes the first time an artist appears and saved to
+     artist_ids.json, so a different artist with the same name never matches.
   4. Collapses duplicate versions of the same song (remasters, deluxe/bonus
      editions, single vs album version), keeping the original album track.
      Live, demo, acoustic and re-recorded versions stay, and so do two
      different songs that share a title.
-  5. Orders by band (tracker order), album release date, disc and track number.
+  5. Orders by artist (list order), album release date, disc and track number.
   6. Skips the write if nothing changed (checked with the playlist's snapshot
      ID, one request); otherwise fully rebuilds it, so unliked songs drop out,
      then reads it back to verify.
+  7. Follows the playlist name in docs/artists.txt: when the name changes, the
+     playlist this computer remembers is renamed on Spotify.
+  8. Keeps the album page (docs/index.html) supplied: an artist in the list
+     without a block in docs/albums.txt gets one, drafted from MusicBrainz.
+     See albums.py. The page reads both text files each time it opens.
 
 A no-change refresh costs about 3 API requests. A Spotify or network failure
 ends the run with one line and exit code 1; the next successful run puts
-right whatever a failed run left behind.
+right whatever a failed run left behind. A busy MusicBrainz never fails a
+run: the playlist is done by then, and the next run looks the albums up.
 
 Flags:
   --dry-run   show what would be written; change nothing on Spotify
   --verify    only compare the existing playlist with your likes
   --full      ignore the local cache: rescan your Liked Songs and look the
-              playlist up in your library again (finds it after a rename,
-              replaces it after a delete)
-  --name/--public  playlist title / visibility
-  --tracker   read the bands from another copy of the tracker page
+              playlist up in your library again (finds it after a rename in
+              the Spotify app, replaces it after a delete)
+  --public    make a newly created playlist public
+  --check-releases   also look on MusicBrainz for albums that came out since
+  --publish   a normal run that also sends the lists to GitHub, which is
+              what updates the page there
+  --preview   only open the album page on this computer
 
 Environment (handled by run.sh): SPOTIPY_CLIENT_ID, SPOTIPY_CLIENT_SECRET,
 SPOTIPY_REDIRECT_URI=http://127.0.0.1:8888/callback.
@@ -44,12 +54,15 @@ Requires: pip install -r requirements.txt.  Tests: python -m unittest discover -
 """
 
 import argparse
+import difflib
 import errno
-import json
+import functools
+import http.server
 import os
 import re
+import subprocess
 import sys
-import unicodedata
+import webbrowser
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -60,11 +73,27 @@ from requests.adapters import HTTPAdapter
 from spotipy.oauth2 import SpotifyOAuth, SpotifyOauthError
 from urllib3.util.retry import Retry
 
+import albums
+from common import load_json, norm, save_json
+
 SCOPES = "user-library-read playlist-read-private playlist-modify-private playlist-modify-public"
+ARTISTS_FILE = Path("docs/artists.txt")
 ID_FILE = Path("artist_ids.json")
 STATE_FILE = Path(".playlist_state.json")
 FULL_RESCAN_DAYS = 7
 CACHE_VERSION = 2        # raise when the cached fields change, to force one full rescan
+DEFAULT_DESCRIPTION = "Liked songs by the artists in my list, in album order."
+# A line of the artist list that sets something instead of naming an artist.
+PROGRESS_FILE = Path("docs/progress.json")
+PAGE_FOLDER = Path("docs")
+# What --publish sends to GitHub: the files the page reads, and what a second computer
+# needs to carry on with the same artists.
+PUBLISHED_FILES = (ARTISTS_FILE, albums.ALBUMS_FILE, PROGRESS_FILE, ID_FILE, albums.SOURCES_FILE)
+PREVIEW_PORT = 8765
+SETTING = re.compile(r"(playlist|description|page title|page note)\s*:\s*(.*)", re.I)
+LINK = re.compile(r"\s+(https?://\S+)$")
+MUSICBRAINZ_ARTIST = re.compile(
+    r"https?://(?:www\.)?musicbrainz\.org/artist/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:[/?#]\S*)?", re.I)
 
 # A trailing " - Remastered 2015", " (Deluxe Edition)" or " [Bonus Track]" marks a
 # re-release of the same recording, so the tag is dropped before titles are compared.
@@ -79,25 +108,11 @@ OTHER_RECORDING = re.compile(r"\b(?:live|demos?|acoustic|instrumental|unplugged|
 SAME_LENGTH_MS = 5000    # two tracks this close in length are taken to be one recording
 ALBUM_TYPE_RANK = {"album": 0, "single": 1, "compilation": 2}
 
-# A band entry in the tracker page, wherever it sits and however it is quoted: an opening
-# bracket, three strings, then the album list. Used to check that none was missed.
-JS_STRING = r"""(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')"""
-BAND_ENTRY = re.compile(r"\[\s*" + (JS_STRING + r"\s*,\s*") * 3 + r"\[")
-
 
 # ---------- helpers ----------
 
 def now_iso():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
-
-
-def norm(name: str) -> str:
-    """Lowercase, strip accents and punctuation so 'Mgła' == 'Mgla'."""
-    s = unicodedata.normalize("NFKD", name)
-    s = "".join(c for c in s if not unicodedata.combining(c))
-    s = s.replace("ł", "l").replace("Ł", "l").replace("ø", "o").replace("æ", "ae")
-    s = s.lower().replace("&", "and")
-    return "".join(c for c in s if c.isalnum())
 
 
 def base_title(title: str) -> str:
@@ -118,77 +133,53 @@ def base_title(title: str) -> str:
     return norm(t)
 
 
-def load_json(path: Path, default, strict=False):
-    """Read a JSON file; a missing file gives the default. So does a file that can't be
-    parsed, unless strict: a file edited by hand must stop the run, not be replaced."""
+def load_artist_list(path: Path):
+    """Read the artist list. Returns (settings, artist names in order, links). One artist
+    per line; a line starting with # is a heading and, like a blank line, is skipped here.
+    'Playlist: name' names the playlist and 'Description: text' describes it; 'Page title:'
+    and 'Page note:' are for the album page. An artist listed twice counts once, at the
+    first position. A MusicBrainz artist link after a name says which of several artists
+    with that name is meant: links maps the name to that artist's MusicBrainz ID."""
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8-sig")      # -sig: Windows Notepad starts a file with a mark
     except FileNotFoundError:
-        return default
-    except ValueError as e:
-        if strict:
-            sys.exit(f"{path} is not valid JSON ({e}). Fix the file, or delete it to start over. "
-                     f"Nothing was changed.")
-        return default
-
-
-def save_json(path: Path, data, sort=False):
-    """Write through a temporary file, so an interrupted run never leaves half a file."""
-    if sort:
-        data = dict(sorted(data.items()))
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    tmp.replace(path)
-
-
-def load_bands_from_tracker(path: Path):
-    """Read band names, in order, from the tracker page: the 'finished before this
-    list' bands first, then every band entry in the phases. A part that can't be read
-    stops the run, because skipping it would drop those bands from the playlist."""
-    def fail(what):
-        sys.exit(f"{path}: can't read {what}. Finished bands must look like "
-                 f'const DONE_BANDS=["Name", "Name"]; and each other band must sit alone on '
-                 f'one line as ["Name", "note", "tag", ["Album|year"]]. Nothing was changed.')
-
-    text = path.read_text(encoding="utf-8")
-    names = []
-    done = re.search(r"const DONE_BANDS\s*=\s*(\[.*?\])\s*;", text, re.S)
-    if done:
-        try:
-            names += json.loads(done.group(1))
-        except ValueError:
-            fail("the DONE_BANDS list")
-        # Blank the list out (keeping line numbers) so it isn't read again as band entries.
-        text = text[:done.start(1)] + "\n" * done.group(1).count("\n") + text[done.end(1):]
-    elif "DONE_BANDS" in text:
-        fail("the DONE_BANDS list")
-    lines = [line for line in text.splitlines()]
-    read = 0
-    for number, line in enumerate(lines, 1):
-        line = line.strip().rstrip(",")
-        if not re.match(r"""\[\s*["']""", line):
+        sys.exit(f"{path} not found. It names your playlist and lists your artists, one per line. "
+                 f"./run.sh creates it.")
+    except UnicodeDecodeError:
+        sys.exit(f"{path} can't be read as text. Save it as UTF-8 and run again. Nothing was changed.")
+    settings, artists, links, seen = {}, [], {}, set()
+    for number, line in enumerate(text.split("\n"), 1):     # as the page splits it: at line feeds only
+        line = line.strip()
+        if not line or line.startswith("#"):
             continue
-        try:
-            name, _note, _tag, albums = json.loads(line)
-        except ValueError:                       # not JSON, or not exactly four items
-            fail(f"the band entry on line {number}")
-        if not isinstance(albums, list):
-            fail(f"the band entry on line {number}")
-        names.append(name)
-        read += 1
-    if not all(isinstance(name, str) for name in names):
-        fail("a band name")
-    # Count the entries a second way that doesn't care about layout. A difference means an
-    # entry sits where the line-by-line read can't see it (lines starting with // are comments).
-    found = len(BAND_ENTRY.findall("\n".join(line for line in lines if not line.strip().startswith("//"))))
-    if found != read:
-        fail(f"{abs(found - read)} of the {max(found, read)} band entries")
-    bands, seen = [], set()
-    for name in names:
-        if norm(name) not in seen:
-            seen.add(norm(name))
-            bands.append(name)
-    return bands
+        if line.startswith(("<<<<<<<", "=======", ">>>>>>>")):
+            sys.exit(f"{path}, line {number}: this is a mark git leaves where it could not combine two versions "
+                     f"of the file. Keep the lines you want, delete the marks, and run again. Nothing was changed.")
+        setting = SETTING.fullmatch(line)
+        if setting:
+            key = setting.group(1).lower()
+            if key in settings:
+                sys.exit(f"{path}, line {number}: '{setting.group(1)}:' is there twice. Keep one of them. "
+                         f"Nothing was changed.")
+            settings[key] = setting.group(2)
+            continue
+        link = LINK.search(line)
+        if link:
+            line = line[:link.start()]
+            artist = MUSICBRAINZ_ARTIST.fullmatch(link.group(1))
+            if not artist:
+                sys.exit(f"{path}, line {number}: the link after '{line}' is not a MusicBrainz artist link. "
+                         f"One looks like {albums.ARTIST_PAGE} followed by the artist's ID. Nothing was changed.")
+        if norm(line) not in seen:
+            seen.add(norm(line))
+            artists.append(line)
+            if link:
+                links[line] = artist.group(1).lower()
+    if not settings.get("playlist"):
+        sys.exit(f"{path} must name your playlist on a line of its own, for example:  Playlist: My Favorites")
+    if not artists:
+        sys.exit(f"{path} lists no artists yet. Add one artist per line, then run again.")
+    return settings, artists, links
 
 
 # ---------- liked songs (cached) ----------
@@ -292,12 +283,12 @@ def fetch_liked(sp, cache, force_full):
 
 # ---------- matching ----------
 
-def resolve_artist_ids(bands, tracks, save=True):
-    """Map each band to its Spotify artist ID(s): the ID(s) saved in artist_ids.json,
+def resolve_artist_ids(listed, tracks, save=True):
+    """Map each listed artist to its Spotify artist ID(s): the ID(s) saved in artist_ids.json,
     or (first time only) the artist with that name in your likes."""
     saved = load_json(ID_FILE, {}, strict=True)
     if not isinstance(saved, dict):
-        sys.exit(f"{ID_FILE} must map band names to Spotify artist IDs. Nothing was changed.")
+        sys.exit(f"{ID_FILE} must map artist names to Spotify artist IDs. Nothing was changed.")
     candidates = defaultdict(lambda: defaultdict(int))   # norm(name) -> {artist_id: liked count}
     liked = defaultdict(int)                             # artist_id -> liked count
     for t in tracks:
@@ -307,7 +298,7 @@ def resolve_artist_ids(bands, tracks, save=True):
                 liked[a["id"]] += 1
 
     ids, changed = {}, False
-    for name in bands:
+    for name in listed:
         stored = saved.get(name)
         aid = [stored] if isinstance(stored, str) else stored
         if aid and not (isinstance(aid, list) and all(isinstance(i, str) for i in aid)):
@@ -316,13 +307,13 @@ def resolve_artist_ids(bands, tracks, save=True):
         found = candidates.get(norm(name), {})
         if aid:
             # The saved ID was learned by name once. If another artist with that name has
-            # since collected more likes, the first guess may have been the wrong band.
+            # since collected more likes, the first guess may have been the wrong artist.
             other = max((i for i in found if i not in aid), key=found.get, default=None)
             mine = sum(liked[i] for i in aid)
             if other and found[other] > mine:
                 print(f"Warning: you like more songs by another Spotify artist named '{name}' "
                       f"({other}, {found[other]} liked) than by the saved one ({mine} liked). "
-                      f"If {other} is the band you mean, set it in {ID_FILE}.")
+                      f"If {other} is the artist you mean, set it in {ID_FILE}.")
         elif not found:
             continue                                         # no likes yet; learned on a later run
         else:
@@ -331,7 +322,7 @@ def resolve_artist_ids(bands, tracks, save=True):
             if len(found) > 1:
                 options = ", ".join(f"{i} ({n} liked)" for i, n in found.items())
                 print(f"Warning: several Spotify artists are named '{name}': {options}. Using {best}. "
-                      f"If they're the same band, set \"{name}\": [\"id1\", \"id2\"] in {ID_FILE}; "
+                      f"If they're the same artist, set \"{name}\": [\"id1\", \"id2\"] in {ID_FILE}; "
                       f"if not, set the right one there.")
         value = aid[0] if len(aid) == 1 else aid
         if saved.get(name) != value:
@@ -364,14 +355,14 @@ def twin_of(row, kept):
     return None if separate else nearest
 
 
-def select_tracks(bands, ids, tracks):
+def select_tracks(listed, ids, tracks):
     """Match liked tracks by artist ID, collapse duplicate versions, and sort."""
     pos_by_id = {}
-    for pos, name in enumerate(bands):
+    for pos, name in enumerate(listed):
         for aid in ids.get(name, []):
             pos_by_id.setdefault(aid, pos)
 
-    groups = defaultdict(list)                     # (band position, base title) -> liked versions
+    groups = defaultdict(list)                     # (artist position, base title) -> liked versions
     for t in tracks:
         positions = [pos_by_id[a["id"]] for a in t["artists"] if a.get("id") in pos_by_id]
         if not positions:
@@ -415,24 +406,49 @@ def select_tracks(bands, ids, tracks):
 
 # ---------- playlist ----------
 
-def find_playlist(sp, user_id, name, remembered=None):
-    """Find the user's own playlist in their library: the remembered one if it is still
-    there (it may have been renamed in Spotify), else the first one with this name."""
-    by_name, offset = None, 0
+def own_playlists(sp, user_id):
+    """Yield (id, name) for each playlist of the user's own, in library order."""
+    offset = 0
     while True:
         page = sp.current_user_playlists(limit=50, offset=offset)
         for pl in page["items"]:
-            if not pl or pl["owner"]["id"] != user_id:
-                continue
-            if pl["id"] == remembered:
-                return pl["id"]
-            if by_name is None and pl["name"] == name:
-                by_name = pl["id"]
-                if remembered is None:
-                    return by_name
+            if pl and pl["owner"]["id"] == user_id:
+                yield pl["id"], pl["name"]
         if not page["next"]:
-            return by_name
+            return
         offset += 50
+
+
+def find_playlist(sp, user_id, name, remembered=None):
+    """Find the user's own playlist in their library: the remembered one if it is still
+    there (it may have been renamed in Spotify), else the first one with this name."""
+    by_name = None
+    for pid, pl_name in own_playlists(sp, user_id):
+        if pid == remembered:
+            return pid
+        if by_name is None and pl_name == name:
+            by_name = pid
+            if remembered is None:
+                return by_name
+    return by_name
+
+
+def spelling_hints(unmatched, listed, tracks):
+    """For a listed artist without liked songs, point at a liked artist whose name is
+    nearly the same: the usual cause is a typing mistake in the list."""
+    liked = {}
+    for t in tracks:
+        for a in t["artists"]:
+            liked.setdefault(norm(a["name"]), a["name"])
+    for name in listed:
+        liked.pop(norm(name), None)
+    hints = []
+    for name in unmatched:
+        close = difflib.get_close_matches(norm(name), list(liked), n=1, cutoff=0.8)
+        if close:
+            hints.append(f"'{name}' is close to '{liked[close[0]]}', an artist you have liked songs by. "
+                         f"Check the spelling in {ARTISTS_FILE}.")
+    return hints
 
 
 def snapshot_of(sp, pid):
@@ -519,28 +535,11 @@ def make_client():
     return spotipy.Spotify(auth_manager=auth, requests_session=retry_session())
 
 
-def run(argv=None):
-    ap = argparse.ArgumentParser(description="Build or refresh a Spotify playlist of your Liked Songs "
-                                             "by the bands in your Heavy Rotation Queue tracker page.")
-    ap.add_argument("--tracker", default="docs/index.html",
-                    help="Heavy Rotation Queue page to read bands from (default: docs/index.html)")
-    ap.add_argument("--name", default="Heavy Rotation Favorites", help="playlist name")
-    ap.add_argument("--public", action="store_true", help="make a newly created playlist public")
-    ap.add_argument("--dry-run", action="store_true", help="show what would be written; change nothing")
-    ap.add_argument("--verify", action="store_true", help="only check the existing playlist; change nothing")
-    ap.add_argument("--full", action="store_true",
-                    help="ignore the local cache: rescan your Liked Songs and look the playlist up again")
-    args = ap.parse_args(argv)
+def refresh_playlist(args, settings, listed):
+    """Bring the playlist in line with the list and the Liked Songs. Returns the liked
+    songs and the Spotify artist IDs of the listed artists, which the album lookup uses."""
     read_only = args.dry_run or args.verify
-
-    tracker = Path(args.tracker)
-    if not tracker.exists():
-        sys.exit(f"Tracker page not found at {tracker}. Put the Heavy Rotation Queue HTML there "
-                 f"or pass --tracker <path>.")
-    bands = load_bands_from_tracker(tracker)
-    if not bands:
-        sys.exit(f"No bands found in {tracker}.")
-    print(f"Bands: {len(bands)} from {tracker}.")
+    name = settings["playlist"]
     state = load_state()
     sp = make_client()
     user_id = sp.current_user()["id"]
@@ -550,79 +549,274 @@ def run(argv=None):
     save_json(STATE_FILE, state)          # caching likes is safe in every mode
     tracks = liked["tracks"]
 
-    ids = resolve_artist_ids(bands, tracks, save=not read_only)
-    rows, collapsed = select_tracks(bands, ids, tracks)
+    ids = resolve_artist_ids(listed, tracks, save=not read_only)
+    rows, collapsed = select_tracks(listed, ids, tracks)
     uris = [r["uri"] for r in rows]
-    matched_bands = {r["pos"] for r in rows}
+    matched = {r["pos"] for r in rows}
 
-    print(f"Liked Songs: {len(tracks)} ({how}); {len(rows)} are by {len(matched_bands)} "
-          f"of your {len(bands)} queue bands.")
+    print(f"Liked Songs: {len(tracks)} ({how}); {len(rows)} are by {len(matched)} "
+          f"of your {len(listed)} listed artists.")
     if collapsed:
         print(f"Collapsed {len(collapsed)} duplicate versions (kept the original album track).")
-    unmatched = [name for pos, name in enumerate(bands) if pos not in matched_bands]
+    unmatched = [artist for pos, artist in enumerate(listed) if pos not in matched]
     if unmatched:
-        print(f"No liked songs yet from {len(unmatched)} bands:")
+        print(f"No liked songs yet from {len(unmatched)} artists:")
         print("  " + ", ".join(unmatched))
+        for hint in spelling_hints(unmatched, listed, tracks):
+            print("  " + hint)
+
+    # The playlist follows its name in the artist list. A name that differs from the one
+    # remembered from the last run means the list was edited, so the playlist is renamed.
+    pl = state.get("playlist") or {}
+    old_name = pl.get("name") if pl.get("id") else None
+    renaming = old_name not in (None, name)
 
     if args.dry_run:
+        if renaming:
+            print(f"The playlist's name changed in {ARTISTS_FILE} from '{old_name}' to '{name}'. "
+                  f"A run without --dry-run gives the playlist on Spotify the new name.")
         for drop, keep in collapsed:
             print(f"  duplicate: '{drop['title']}' ({drop['album']}) -> keeping '{keep['title']}' ({keep['album']})")
         for r in rows:
             print(f"  {r['artist']} - {r['title']} ({r['album']}, {r['date'][:4]})")
-        return
+        return tracks, ids
 
     # Locate the playlist: remembered ID first (1 request), search the library only if
     # needed. --full always searches the library, which is how a playlist deleted in
     # Spotify gets replaced: Spotify only removes it from the library, so its ID still
     # answers and a plain run can't tell that it is gone.
-    pl = state.get("playlist") or {}
-    if pl.get("name") != args.name:
-        pl = {}
     remembered = pl.get("id")
     if args.full:
         pl = {}
     pid = pl.get("id")
     snapshot = snapshot_of(sp, pid) if pid else None
     if snapshot is None:
-        pid = find_playlist(sp, user_id, args.name, remembered)
+        pid = find_playlist(sp, user_id, name, remembered)
         snapshot = snapshot_of(sp, pid) if pid else None
+    renaming = renaming and pid == remembered
 
     if args.verify:
         if pid is None:
-            sys.exit(f"No playlist named '{args.name}' found to verify.")
+            sys.exit(f"No playlist named '{name}' found to verify.")
+        if renaming:
+            print(f"The playlist's name changed in {ARTISTS_FILE} from '{old_name}' to '{name}'. "
+                  f"A run without --verify gives the playlist on Spotify the new name.")
         sys.exit(0 if verify(playlist_uris(sp, pid), uris, rows) else 1)
 
     if not uris:
-        sys.exit("No matching liked songs found. Check the tracker page and artist_ids.json.")
+        # The usual case is a list of artists still to be explored: no playlist yet, and
+        # the albums are still wanted. A playlist that exists is not emptied.
+        print(f"None of your Liked Songs are by the artists in {ARTISTS_FILE} yet, so the playlist was left "
+              f"as it is. Like songs on Spotify as you listen, then run again.")
+        return tracks, ids
+
+    if renaming:
+        library = dict(own_playlists(sp, user_id))
+        if pid not in library:
+            # Deleted in Spotify: it still answers by its ID, but renaming it would only
+            # rename a playlist nobody can see.
+            sys.exit(f"The playlist this computer remembers, '{old_name}', is no longer in your Spotify "
+                     f"library. Run ./run.sh --full to carry on with '{name}'. Nothing was changed.")
+        if library[pid] != name:                     # else: already renamed, from another computer
+            if name in library.values():
+                sys.exit(f"You already have another playlist named '{name}'. Rename or delete one of the "
+                         f"two in Spotify, or choose a different name in {ARTISTS_FILE}. Nothing was changed.")
+            sp.playlist_change_details(pid, name=name)
+            print(f"Renamed playlist '{old_name}' to '{name}'.")
+            snapshot = snapshot_of(sp, pid)
+        # A rename is an edit too, whichever computer made it, so the remembered snapshot no
+        # longer says whether the songs changed: forget it, and the songs are compared once
+        # by reading them below. The new name is saved there with them. A run that fails
+        # before that finds the playlist already renamed next time and carries on from here.
+        pl = dict(pl, snapshot_id=None)
 
     if pid is None:
         pid = sp.current_user_playlist_create(
-            args.name, public=args.public,
-            description="Liked songs from my metal discography deep dive, in queue order.")["id"]
-        print(f"Created playlist '{args.name}'.")
+            name, public=args.public,
+            description=settings.get("description") or DEFAULT_DESCRIPTION)["id"]
+        print(f"Created playlist '{name}'.")
     elif snapshot == pl.get("snapshot_id") and uris == pl.get("uris"):
         # Nobody edited the playlist since our last write, and the songs are the same.
-        print(f"Playlist '{args.name}' is already up to date ({len(uris)} tracks). Nothing to change.")
-        return
+        print(f"Playlist '{name}' is already up to date ({len(uris)} tracks). Nothing to change.")
+        return tracks, ids
     elif pl.get("snapshot_id") is None and playlist_uris(sp, pid) == uris:
-        # First run with the cache: confirm once by reading the playlist.
-        state["playlist"] = {"id": pid, "name": args.name, "snapshot_id": snapshot, "uris": uris}
+        # No snapshot to go by (first run with the cache, or a rename): confirm once by
+        # reading the playlist.
+        state["playlist"] = {"id": pid, "name": name, "snapshot_id": snapshot, "uris": uris}
         save_json(STATE_FILE, state)
-        print(f"Playlist '{args.name}' is already up to date ({len(uris)} tracks). Nothing to change.")
-        return
+        print(f"Playlist '{name}' is already up to date ({len(uris)} tracks). Nothing to change.")
+        return tracks, ids
 
     # Record which playlist is being written before writing it, without a snapshot: if
     # this run fails part-way, the next one goes to the same playlist and finishes it.
-    state["playlist"] = {"id": pid, "name": args.name}
+    state["playlist"] = {"id": pid, "name": name}
     save_json(STATE_FILE, state)
     new_snapshot = write_playlist(sp, pid, uris)
-    print(f"Wrote {len(uris)} tracks to playlist '{args.name}'.")
+    print(f"Wrote {len(uris)} tracks to playlist '{name}'.")
     if not verify(playlist_uris(sp, pid), uris, rows):
         sys.exit("The playlist on Spotify doesn't match what was just written (see above). "
                  "Run again to rebuild it.")
-    state["playlist"] = {"id": pid, "name": args.name,
+    state["playlist"] = {"id": pid, "name": name,
                          "snapshot_id": new_snapshot or snapshot_of(sp, pid), "uris": uris}
     save_json(STATE_FILE, state)
+    return tracks, ids
+
+
+def liked_albums(listed, ids, tracks):
+    """{listed artist: the titles of the albums your liked songs by that artist are on}."""
+    artist_of = {aid: name for name in listed for aid in ids.get(name, [])}
+    titles = defaultdict(set)
+    for t in tracks:
+        for a in t["artists"]:
+            if a.get("id") in artist_of and t["album"].get("name"):
+                titles[artist_of[a["id"]]].add(t["album"]["name"])
+    return titles
+
+
+# ---------- the page: publish and preview ----------
+
+def git(*args):
+    try:
+        return subprocess.run(["git", *args], capture_output=True, text=True)
+    except FileNotFoundError:
+        sys.exit("--publish needs git, which this computer does not have.")
+
+
+def reason(done):
+    """The line of git's answer that says what went wrong."""
+    said = [line.strip() for line in (done.stderr + done.stdout).splitlines() if line.strip()]
+    told = [line for line in said if line.lower().startswith(("fatal:", "error:", "remote:", "conflict"))]
+    return (told or said or ["git gave no reason"])[0]
+
+
+def commit_lists():
+    """Commit the published files if any of them changed, and nothing else. A file that
+    was deleted on this computer is deleted in the commit too."""
+    files = [str(path) for path in PUBLISHED_FILES]
+    present = [name for name in files if Path(name).exists()]
+    gone = [name for name in files if name not in present]
+    steps = ([["add", "--", *present]] if present else []) + (
+        [["rm", "--cached", "--quiet", "--ignore-unmatch", "--", *gone]] if gone else [])
+    for step in steps:
+        done = git(*step)
+        if done.returncode:
+            sys.exit(f"git could not save the lists ({reason(done)}). Nothing was published.")
+    changed = git("diff", "--cached", "--name-only", "-z", "--", *files).stdout.split("\0")[:-1]
+    if not changed:
+        return
+    done = git("commit", "-m", "Update the artist and album lists", "--", *changed)
+    if done.returncode:
+        sys.exit(f"git could not save the lists ({reason(done)}). Nothing was published.")
+
+
+def fetch_published():
+    """Before a published run: keep this computer's edits to the lists in a commit, then
+    bring in what GitHub has, so that two computers publishing in turn hold the same lists."""
+    top = git("rev-parse", "--show-prefix")          # empty at the top folder of a Git copy
+    if top.returncode or top.stdout.strip():
+        sys.exit("--publish sends the lists to your copy of this project on GitHub, and this folder is not "
+                 "a Git copy of one. See \"Get your own copy\" in README.md.")
+    if git("rev-parse", "--abbrev-ref", "@{upstream}").returncode:
+        sys.exit("--publish sends the lists to the branch on GitHub that this folder follows, and it "
+                 "follows none. See \"Get your own copy\" in README.md.")
+    commit_lists()
+    done = git("pull", "--rebase", "--autostash")
+    if done.returncode:
+        git("rebase", "--abort")
+        if "conflict" in (done.stdout + done.stderr).lower():
+            sys.exit("The lists were changed on this computer and on GitHub in the same place, so they "
+                     "can't be combined for you. Run \"git pull --rebase\", settle the lines git marks, "
+                     "then publish again. Nothing was changed on Spotify or on GitHub.")
+        sys.exit(f"Could not get the latest lists from GitHub ({reason(done)}). "
+                 f"Nothing was changed on Spotify or on GitHub.")
+    unsettled = git("diff", "--name-only", "--diff-filter=U").stdout.split()
+    if unsettled:
+        sys.exit(f"GitHub's changes were brought in, but your unsaved changes to {', '.join(unsettled)} could "
+                 f"not be put back on top of them. git kept them: see \"git stash list\". Settle the lines git "
+                 f"marks in those files, then publish again. Nothing was changed on Spotify or on GitHub.")
+
+
+def publish():
+    """After the run: send the lists to GitHub, which is what updates the page there."""
+    commit_lists()
+    ahead = git("rev-list", "--count", "@{upstream}..HEAD")
+    if ahead.returncode == 0 and ahead.stdout.strip() == "0":
+        print("Nothing new to publish: GitHub already has these lists.")
+        return
+    done = git("push")
+    if done.returncode:
+        sys.exit(f"The lists are saved on this computer but could not be sent to GitHub ({reason(done)}). "
+                 f"Run ./run.sh --publish again once that is settled.")
+    print("Published. The page on GitHub shows the change in about a minute.")
+
+
+class QuietPages(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def page_server():
+    """A server for the page's folder that only this computer can reach."""
+    handler = functools.partial(QuietPages, directory=str(PAGE_FOLDER))
+    try:
+        return http.server.ThreadingHTTPServer(("127.0.0.1", PREVIEW_PORT), handler)
+    except OSError:                                  # the usual port is taken: any free one
+        return http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+
+
+def preview():
+    """Serve the album page from this computer and open it in the browser. A page opened
+    straight from a file is not allowed to read the text files that sit beside it."""
+    if not (PAGE_FOLDER / "index.html").exists():
+        sys.exit(f"{PAGE_FOLDER / 'index.html'} not found, so there is no page to open.")
+    server = page_server()
+    url = f"http://127.0.0.1:{server.server_address[1]}/"
+    print(f"The album page is open at {url} for as long as this runs. It shows the lists as they are "
+          f"on this computer. Press Ctrl-C to stop.")
+    webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print()
+    finally:
+        server.server_close()
+
+
+def run(argv=None):
+    ap = argparse.ArgumentParser(description="Build or refresh a Spotify playlist of your Liked Songs "
+                                             f"by the artists listed in {ARTISTS_FILE}.")
+    ap.add_argument("--public", action="store_true", help="make a newly created playlist public")
+    ap.add_argument("--dry-run", action="store_true", help="show what would be written; change nothing")
+    ap.add_argument("--verify", action="store_true", help="only check the existing playlist; change nothing")
+    ap.add_argument("--full", action="store_true",
+                    help="ignore the local cache: rescan your Liked Songs and look the playlist up again")
+    ap.add_argument("--check-releases", action="store_true",
+                    help="also look on MusicBrainz for albums that came out since the last look")
+    ap.add_argument("--publish", action="store_true",
+                    help="also send the lists to GitHub, which updates the album page there")
+    ap.add_argument("--preview", action="store_true", help="only open the album page on this computer")
+    args = ap.parse_args(argv)
+    if args.preview:
+        return preview()
+    if (args.dry_run or args.verify) and (args.publish or args.check_releases):
+        ap.error("--dry-run and --verify change nothing, so they can't be combined with --publish "
+                 "or --check-releases.")
+    if args.publish:
+        fetch_published()
+
+    settings, listed, links = load_artist_list(ARTISTS_FILE)
+    print(f"Artists: {len(listed)} from {ARTISTS_FILE}.")
+    tracks, ids = refresh_playlist(args, settings, listed)
+    if args.dry_run:
+        waiting = albums.without_block(listed)
+        if waiting:
+            print(f"Albums would be looked up on MusicBrainz for {len(waiting)} of your artists: "
+                  f"{', '.join(waiting)}.")
+        return
+    albums.update(listed, links, ids, liked_albums(listed, ids, tracks), ARTISTS_FILE,
+                  check=args.check_releases)
+    if args.publish:
+        publish()
 
 
 def main():
